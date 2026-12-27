@@ -23,6 +23,12 @@ FH_KEY = os.environ.get("FINNHUB_KEY", "").strip()
 # ===================== EDIT THESE LISTS =====================
 # US shares to scan (Finnhub free plan covers US shares only)
 UNIVERSE = "AAPL MSFT GOOGL AMZN NVDA META JPM V MA KO PEP PG JNJ UNH WMT COST HD XOM DIS NFLX".split()
+# Company names for the US shares above (shown beside each symbol). Unknown symbols are looked up automatically.
+NAMES = {"AAPL": "Apple", "MSFT": "Microsoft", "GOOGL": "Alphabet (Google)", "AMZN": "Amazon", "NVDA": "NVIDIA",
+         "META": "Meta Platforms", "JPM": "JPMorgan Chase", "V": "Visa", "MA": "Mastercard", "KO": "Coca-Cola",
+         "PEP": "PepsiCo", "PG": "Procter & Gamble", "JNJ": "Johnson & Johnson", "UNH": "UnitedHealth",
+         "WMT": "Walmart", "COST": "Costco", "HD": "Home Depot", "XOM": "Exxon Mobil", "DIS": "Walt Disney",
+         "NFLX": "Netflix"}
 # Bursa Malaysia stock codes (Yahoo uses CODE.KL). Wrong or unknown codes are skipped.
 BURSA = ("1155,1295,1023,1066,5347,5183,6033,5681,5225,8869,3182,4715,4197,5285,2445,4065,4707,3816,"
          "6888,6947,6012,4863,5819,1082,1015,5398,5211,1961,0166,7277,7113,5168,5296,7084,0187").split(",")
@@ -149,8 +155,15 @@ def fetch_stocks():
             n = get(f"{FH}/company-news?symbol={sym}&from={frm}&to={to}&token={FH_KEY}"); time.sleep(1.1)
             if not q.get("c"):
                 continue
+            name = NAMES.get(sym)
+            if not name:
+                try:
+                    name = get(f"{FH}/stock/profile2?symbol={sym}&token={FH_KEY}").get("name") or sym
+                except Exception:
+                    name = sym
+                time.sleep(1.1)
             met = m.get("metric") or {}
-            items.append({"sym": sym, "quote": {"c": q["c"], "dp": q.get("dp")},
+            items.append({"sym": sym, "name": name, "quote": {"c": q["c"], "dp": q.get("dp")},
                           "metric": {"metric": {k: met.get(k) for k in METRIC_KEYS}},
                           "news": [{"headline": x.get("headline", ""), "url": x.get("url", "")} for x in (n or [])[:8]]})
         except Exception as e:
