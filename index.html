@@ -559,6 +559,33 @@ function card(a,p){
   <textarea id="ask-${a.id.replace(":","_")}" hidden readonly></textarea></article>`;
 }
 let hSel=null;
+const qf=x=>String(+Number(x).toPrecision(6));
+function advise(key,lots,a,spent){
+  const sym=lots[0].sym,qty=lots.reduce((t,h)=>t+h.qty,0),cost=lots.reduce((t,h)=>t+h.qty*h.buy,0),avg=cost/qty;
+  const out={key,sym,name:a?a.name:"",qty,avg};
+  if(!a)return{...out,now:null,pl:0,act:"NO DATA",c:"warn",why:"Reload the data to track this holding."};
+  const now=a.price,pl=(now-avg)*qty,ql=q=>a.type==="crypto"?`${qf(q)} ${sym}`:`${qf(q)} share${q===1?"":"s"} of ${sym}`;
+  const hit=lots.map(h=>({h,why:now<=h.stop?"stop":now>=h.target?"target":day(0)>=h.sellBy?"time":null}));
+  const sells=hit.filter(x=>x.why),keep=hit.filter(x=>!x.why).map(x=>x.h);
+  const near=keep.length?` Your nearest stop-loss is ${myr(Math.max(...keep.map(h=>h.stop)))} and nearest target is ${myr(Math.min(...keep.map(h=>h.target)))}.`:"";
+  out.now=now;out.pl=pl;
+  if(sells.length){
+    const sQty=sells.reduce((t,x)=>t+x.h.qty,0),sPL=sells.reduce((t,x)=>t+(now-x.h.buy)*x.h.qty,0),rem=qty-sQty,all=rem<=qty*1e-9;
+    const parts=[["stop","hit your stop-loss"],["target","reached your target"],["time","reached the sell-by date"]]
+      .map(([k,t])=>{const n=sells.filter(x=>x.why===k).length;return n?`${n} purchase${n>1?"s":""} ${t}`:null}).filter(Boolean).join(", ");
+    return{...out,act:all?"SELL ALL":"SELL SOME",c:sells.some(x=>x.why==="stop")?"loss":sells.some(x=>x.why==="target")?"gain":"warn",
+      why:`Sell ${ql(sQty)} at about ${myr(now)} (≈ ${myr(sQty*now)}, a ${sPL>=0?"profit":"loss"} of about ${myr(Math.abs(sPL))}) because ${parts}. `+(all?"That sells everything you hold in it.":`Hold the remaining ${ql(rem)} for now.${near}`)};
+  }
+  if(a.action==="AVOID"){
+    const stops=Math.max(...lots.map(h=>h.stop));
+    return{...out,act:"CONSIDER SELLING",c:"loss",why:`The outlook has turned negative. Selling all ${ql(qty)} at about ${myr(now)} would ${pl>=0?"lock in a profit":"take a loss"} of about ${myr(Math.abs(pl))}. If you keep it, stick to your stop-loss at ${myr(stops)}.`};
+  }
+  if(now<=avg*.97&&a.action==="BUY"){
+    const room=Math.max(0,S.budget*S.maxPct/100-cost),add=Math.min(room,Math.max(0,S.budget-spent),plan(a,1e12).amt/2);
+    return{...out,act:"BUY MORE",c:"gain",why:`The price is below your average buy price of ${myr(avg)} and the outlook is still positive.`+(add>0?` You could add up to ${myr(add)}${a.type==="crypto"?` (≈ ${units(add/a.price)} ${esc(sym)})`:""}.`:" Your per-asset or budget limit is already reached, so do not add more.")};
+  }
+  return{...out,act:"HOLD",c:"",why:`No stop-loss, target or sell-by date has been reached, so hold all ${ql(qty)}.${near}`};
+}
 function showTab(){
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   ["crypto","stock","hold","set"].forEach(k=>$("t-"+k).hidden=k!==tab);
@@ -580,21 +607,17 @@ function render(){
   vis.forEach(a=>{if(a.action==="BUY"&&!heldKeys.has(a.id)){const p=plan(a,remaining);P[a.id]=p;remaining-=p.amt}else P[a.id]=plan(a,1e12,a.action==="WATCH"?.5:1)});
   // decision: first what to do with what you hold, then new ideas for the budget left
   const kind=S.view==="crypto"?"crypto":"shares";
-  const mine=H.map((h,i)=>({h,i,a:A[h.key]})).filter(x=>(S.view==="crypto")===x.h.key.startsWith("crypto:"));
-  const decRows=mine.map(({h,a})=>{
-    const r=holdAction(h,a);let why=esc(r.why);
-    if(a&&r.act==="BUY MORE"){
-      const cost=H.filter(x=>x.key===h.key).reduce((s,x)=>s+x.qty*x.buy,0),room=Math.max(0,S.budget*S.maxPct/100-cost),add=Math.min(room,Math.max(0,S.budget-spent),plan(a,1e12).amt/2);
-      why+=add>0?` Suggested: add up to ${myr(add)}${a.type==="crypto"?` (≈ ${units(add/a.price)} ${esc(a.sym)})`:""}.`:" Your per-asset or budget limit is already reached, so do not add more.";
-    }
-    const pl=a?(a.price-h.buy)*h.qty:0;
-    return`<tr><td class="nm"><b>${esc(h.sym)}</b>${a?sig(a):""}<small>${esc(a?a.name:"")}</small></td><td>${myr(h.buy)}</td><td>${a?myr(a.price):"-"}</td><td class="${cls(pl)}">${a?myr(pl)+" ("+pc((a.price/h.buy-1)*100)+")":"-"}</td><td class="${r.c}"><b>${r.act}</b></td><td class="why">${why}</td></tr>`}).join("");
+  const mine=H.map((h,i)=>({h,i,a:A[h.key]})).filter(x=>(S.view==="crypto")===x.h.key.startsWith("crypto:")).sort((x,y)=>x.h.key<y.h.key?-1:x.h.key>y.h.key?1:x.i-y.i);
+  const groups={};mine.forEach(({h,a})=>{(groups[h.key]=groups[h.key]||{lots:[],a}).lots.push(h)});
+  const decRows=Object.keys(groups).map(k=>{
+    const g=groups[k],r=advise(k,g.lots,g.a,spent);
+    return`<tr><td class="nm"><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></td><td>${qf(r.qty)}</td><td>${myr(r.avg)}</td><td>${r.now==null?"-":myr(r.now)}</td><td class="${cls(r.pl)}">${r.now==null?"-":myr(r.pl)+" ("+pc((r.now/r.avg-1)*100)+")"}</td><td class="${r.c}"><b>${r.act}</b></td><td class="why">${r.why}</td></tr>`}).join("");
   const ideaRow=a=>{const p=P[a.id];return`<tr><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)} · ${typeLabel(a)}</small></td><td>${myr(p.amt)}${a.type==="crypto"?`<br><small>≈ ${units(p.amt/a.price)} ${esc(a.sym)}</small>`:a.type==="klse"?`<br><small>${p.lots} lot(s) of 100</small>`:`<br><small>${p.whole>=1?p.whole+" share(s)":"under 1 share"}</small>`}</td><td>${myr(a.price)}</td><td class="gain">${myr(p.target)}</td><td class="loss">${myr(p.stop)}</td><td>${p.sellBy}</td><td>${myr(p.exp)}</td><td>${a.conf}%</td></tr>`};
   const buys=vis.filter(a=>a.action==="BUY"&&!heldKeys.has(a.id)&&P[a.id].amt>0);
   $("picks").className="";
   $("picks").innerHTML=`<p class="note">Budget ${myr(S.budget)} · invested ${myr(spent)} · left ${myr(Math.max(0,S.budget-spent))}</p>`+
     `<h3>What to do with your ${kind}</h3>`+
-    (mine.length?`<div class="scroll"><table><thead><tr><th>Asset</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Today</th><th class="why">Why</th></tr></thead><tbody>${decRows}</tbody></table></div>`
+    (mine.length?`<div class="scroll"><table><thead><tr><th>Asset</th><th>You hold</th><th>Avg buy</th><th>Now</th><th>Profit / loss</th><th>Today</th><th class="why">What to do</th></tr></thead><tbody>${decRows}</tbody></table></div>`
       :`<p class="note">You don't hold any ${kind} yet. Add what you buy in <b>My holdings</b> and today's actions will appear here.</p>`)+
     `<h3>New ideas for your remaining budget</h3>`+
     (vis.length?(buys.length?`<div class="scroll"><table><thead><tr><th>Buy</th><th>Invest</th><th>Entry</th><th>Sell target</th><th>Stop</th><th>Sell by</th><th>Expected P/L</th><th>Confidence</th></tr></thead><tbody>${buys.map(ideaRow).join("")}</tbody></table></div><p class="note">Budget left after these: ${myr(remaining)}. Amounts respect your per-asset and max-loss limits.</p>`
@@ -616,7 +639,7 @@ function render(){
   $("hProf").innerHTML=`Showing your ${kind} holdings (change this with the switch at the top). Investor profile: <b>${pf?pf.name:S.profile==="custom"?"Custom":"not chosen"}</b>`+(pf||S.profile==="custom"?` · max ${S.maxPct}% per asset · max loss per trade ${S.maxLoss}% · stop-loss ${S.stop}% · take-profit ${S.tp}%`:"")+` <button class="ghost sm" data-tab="set">Change</button>`;
   $("hRows").innerHTML=mine.length?mine.map(({h,i,a})=>{
     const r=holdAction(h,a),now=a?a.price:h.buy,pl2=(now-h.buy)*h.qty;
-    return`<tr><td class="nm"><b>${esc(h.sym)}</b><small>${esc(a?a.name:"")}</small></td><td>${h.qty}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${cls(pl2)}">${myr(pl2)} (${pc((now/h.buy-1)*100)})</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${r.c}" title="${esc(r.why)}"><b>${r.act}</b></td><td><button class="ghost sm" data-h="${i}">Sold / remove</button></td></tr>`}).join("")
+    return`<tr><td class="nm"><b>${esc(h.sym)}</b><small>${esc(a?a.name:"")}</small></td><td>${qf(h.qty)}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${cls(pl2)}">${myr(pl2)} (${pc((now/h.buy-1)*100)})</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${r.c}" title="${esc(r.why)}"><b>${r.act}</b></td><td><button class="ghost sm" data-h="${i}">Sold / remove</button></td></tr>`}).join("")
     :`<tr><td colspan="10" class="note">No ${kind} holdings yet.</td></tr>`;
 }
 // ----- holdings search -----
