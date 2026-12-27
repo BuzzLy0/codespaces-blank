@@ -40,6 +40,7 @@ FALLBACK = "BTC ETH XRP LTC SOL ADA DOGE LINK AVAX DOT BCH UNI XLM TRX ATOM AAVE
 CG = "https://api.coingecko.com/api/v3"
 FH = "https://finnhub.io/api/v1"
 FX = None
+FX_INFO = {}
 
 
 def get(url, headers=None, tries=4):
@@ -75,16 +76,65 @@ def sig(x, n=6):
     return None if x is None else float(f"{x:.{n}g}")
 
 
+def _find(obj, keys):
+    """Return the first plausible USD/MYR number stored under one of `keys` anywhere inside obj."""
+    if isinstance(obj, dict):
+        for k in keys:
+            v = obj.get(k)
+            if isinstance(v, (int, float)) and 3.0 < v < 6.5:
+                return float(v)
+        for v in obj.values():
+            r = _find(v, keys)
+            if r:
+                return r
+    elif isinstance(obj, list):
+        for v in obj:
+            r = _find(v, keys)
+            if r:
+                return r
+    return None
+
+
 def get_fx():
-    global FX
+    """USD->MYR from official / reference sources, cross-checked against each other."""
+    global FX, FX_INFO
     if FX:
         return FX
-    try:
+    sources = [
+        ("Bank Negara Malaysia", lambda: _find(get("https://api.bnm.gov.my/public/exchange-rate/USD",
+                                                    {"Accept": "application/vnd.BNM.API.v1+json"}), ["middle_rate"])),
+        ("ECB via Frankfurter", lambda: _find(get("https://api.frankfurter.dev/v1/latest?base=USD&symbols=MYR"), ["MYR"])),
+        ("open.er-api.com", lambda: _find(get("https://open.er-api.com/v6/latest/USD"), ["MYR"])),
+    ]
+    found = []
+    for name, fn in sources:
+        try:
+            v = fn()
+            if v:
+                found.append((name, v))
+        except Exception as e:
+            print("fx source failed:", name, e)
+    if found:
+        vals = sorted(v for _, v in found)
+        n = len(vals)
+        mid = vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+        good = [(nm, v) for nm, v in found if abs(v / mid - 1) <= 0.03]   # drop any source that disagrees by >3%
+        FX = round(sum(v for _, v in good) / len(good), 4)
+        FX_INFO = {"fxSource": " + ".join(nm for nm, _ in good), "fxDate": date.today().isoformat()}
+        print("fx", FX, "from", FX_INFO["fxSource"])
+        return FX
+    prev = previous("crypto") or previous("stocks")
+    if prev.get("fx"):
+        FX = prev["fx"]
+        FX_INFO = {"fxSource": (prev.get("fxSource") or "earlier value") + " (live sources unavailable)",
+                   "fxDate": prev.get("fxDate", "")}
+        return FX
+    try:   # last resort only: the USDT price on the crypto market
         FX = get(f"{CG}/simple/price?ids=tether&vs_currencies=myr",
                  {"x-cg-demo-api-key": CG_KEY} if CG_KEY else {})["tether"]["myr"]
+        FX_INFO = {"fxSource": "CoinGecko USDT price (approximate)", "fxDate": date.today().isoformat()}
     except Exception as e:
         print("fx fetch failed:", e)
-        FX = previous("crypto").get("fx") or previous("stocks").get("fx")
     return FX
 
 
@@ -133,7 +183,7 @@ def fetch_crypto():
         except Exception:
             news[s] = []
         time.sleep(0.4)
-    return {"ts": time.time(), "fx": get_fx(), "lunoOk": luno_ok, "luno": luno, "markets": markets, "news": news}
+    return {"ts": time.time(), "fx": get_fx(), **FX_INFO, "lunoOk": luno_ok, "luno": luno, "markets": markets, "news": news}
 
 
 # ---------------- US shares (Finnhub) ----------------
@@ -163,12 +213,20 @@ def fetch_stocks():
                     name = sym
                 time.sleep(1.1)
             met = m.get("metric") or {}
-            items.append({"sym": sym, "name": name, "quote": {"c": q["c"], "dp": q.get("dp")},
+            spark = []
+            try:
+                import yfinance as yf
+                h = yf.Ticker(sym).history(period="3mo", auto_adjust=False)
+                spark = [round(float(v), 4) for v in h["Close"].dropna().tolist()[-36:]]
+            except Exception as e:
+                print("  trend failed", sym, e)
+            time.sleep(0.5)
+            items.append({"sym": sym, "name": name, "spark": spark, "quote": {"c": q["c"], "dp": q.get("dp")},
                           "metric": {"metric": {k: met.get(k) for k in METRIC_KEYS}},
                           "news": [{"headline": x.get("headline", ""), "url": x.get("url", "")} for x in (n or [])[:8]]})
         except Exception as e:
             print("  stock failed", sym, e)
-    return {"ts": time.time(), "fx": get_fx(), "items": items} if items else None
+    return {"ts": time.time(), "fx": get_fx(), **FX_INFO, "items": items} if items else None
 
 
 # ---------------- Bursa Malaysia (Yahoo Finance via yfinance) ----------------
