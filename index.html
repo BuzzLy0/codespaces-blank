@@ -144,7 +144,7 @@ td.why{font-size:.84rem;color:var(--muted)}
   <div><label for="hBuy">Buy price (RM each)</label><input id="hBuy" type="number" step="any" min="0"></div>
   <button id="hAdd">Add holding</button>
  </div>
- <p class="note" id="hSel">Pick an asset from the search results first.</p>
+ <p class="note" id="hSel">Search any coin or share. If it is not listed you can still add it without data.</p>
  <div class="scroll"><table><thead><tr><th>Asset</th><th>Qty</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Stop</th><th>Target</th><th>Sell by</th><th>Action</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
  <p class="note">Stop, target and sell-by are fixed when you add a holding. Prices refresh when the data reloads.</p>
 
@@ -393,7 +393,7 @@ const PROFILES={
  high:{name:"High risk",maxPct:30,maxLoss:2,stop:8,tp:15,days:14,desc:"You accept bigger swings for the chance of bigger gains. Larger positions and wider stop-losses. You can lose money faster."}
 };
 function holdAction(h,a){
-  if(!a)return{act:"NO DATA",c:"warn",why:"Reload the data to track this holding."};
+  if(!a)return{act:"NO DATA",c:"warn",why:"No market data for this holding yet, so there is no advice. Check its price yourself against your stop-loss and target."};
   const now=a.price;
   if(now<=h.stop)return{act:"SELL",c:"loss",why:`The price is at or below your stop-loss (${myr(h.stop)}). Selling limits the loss.`};
   if(now>=h.target)return{act:"SELL",c:"gain",why:`The price reached your target (${myr(h.target)}). Consider taking the profit.`};
@@ -563,7 +563,7 @@ const qf=x=>String(+Number(x).toPrecision(6));
 function advise(key,lots,a,spent){
   const sym=lots[0].sym,qty=lots.reduce((t,h)=>t+h.qty,0),cost=lots.reduce((t,h)=>t+h.qty*h.buy,0),avg=cost/qty;
   const out={key,sym,name:a?a.name:"",qty,avg};
-  if(!a)return{...out,now:null,pl:0,act:"NO DATA",c:"warn",why:"Reload the data to track this holding."};
+  if(!a)return{...out,now:null,pl:0,act:"NO DATA",c:"warn",why:"No market data for this holding yet, so there is no advice. Check its price yourself against your stop-loss and target."};
   const now=a.price,pl=(now-avg)*qty,ql=q=>a.type==="crypto"?`${qf(q)} ${sym}`:`${qf(q)} share${q===1?"":"s"} of ${sym}`;
   const hit=lots.map(h=>({h,why:now<=h.stop?"stop":now>=h.target?"target":day(0)>=h.sellBy?"time":null}));
   const sells=hit.filter(x=>x.why),keep=hit.filter(x=>!x.why).map(x=>x.h);
@@ -643,24 +643,40 @@ function render(){
     :`<tr><td colspan="10" class="note">No ${kind} holdings yet.</td></tr>`;
 }
 // ----- holdings search -----
+let hManual=null;
 function hSearch(){
-  const q=$("hQ").value.trim().toLowerCase(),box=$("hRes");
+  const raw=$("hQ").value.trim(),q=raw.toLowerCase(),box=$("hRes");
   if(!q){box.hidden=true;return}
-  const m=Object.values(A).filter(viewOK).filter(a=>(a.sym+" "+(a.name||"")).toLowerCase().includes(q))
+  const m=Object.values(A).filter(a=>(a.sym+" "+(a.name||"")).toLowerCase().includes(q))
     .sort((x,y)=>((y.sym.toLowerCase()===q)-(x.sym.toLowerCase()===q))||y.score-x.score).slice(0,8);
-  box.innerHTML=m.length?m.map(a=>`<button type="button" data-pick="${a.id}"><b>${esc(a.sym)}</b> ${esc(a.name||"")}<small>${typeLabel(a)} · ${myr(a.price)}</small></button>`).join(""):`<div class="note" style="padding:9px 12px">No match. Check the spelling or reload the data.</div>`;
+  const sym=clean(raw).slice(0,12);
+  box.innerHTML=(m.length?m.map(a=>`<button type="button" data-pick="${a.id}"><b>${esc(a.sym)}</b> ${esc(a.name||"")}<small>${typeLabel(a)} · ${myr(a.price)}</small></button>`).join(""):`<div class="note" style="padding:9px 12px">No match in the loaded data.</div>`)+
+    (!m.length&&sym?`<button type="button" data-manual="crypto:${esc(sym)}">Add <b>${esc(sym)}</b> as a crypto holding (no data)</button><button type="button" data-manual="stock:${esc(sym)}">Add <b>${esc(sym)}</b> as a share holding (no data)</button>`:"");
   box.hidden=false;
 }
 function pick(id){
-  const a=A[id];if(!a)return;hSel=id;
+  const a=A[id];if(!a)return;hSel=id;hManual=null;
+  const sw=!viewOK(a);
+  if(sw){S.view=a.type==="crypto"?"crypto":"stock";if(tab==="crypto"||tab==="stock")tab=S.view==="crypto"?"crypto":"stock";save();render()}
   $("hQ").value=a.sym+(a.name?" · "+a.name:"");$("hBuy").value=+a.price.toFixed(a.price<1?6:2);$("hRes").hidden=true;
-  $("hSel").textContent=`Selected: ${a.sym} (${typeLabel(a)}), current price ${myr(a.price)}. Enter your quantity and the price you paid.`;
+  $("hSel").textContent=`Selected: ${a.sym} (${typeLabel(a)}), current price ${myr(a.price)}. Enter your quantity and the price you paid.`+(sw?` The view was switched to ${S.view==="crypto"?"Crypto":"Shares"} so it shows in your holdings.`:"");
 }
-$("hQ").addEventListener("input",()=>{hSel=null;hSearch()});
+function pickManual(v){
+  const [ty,sym]=v.split(":");hManual={key:ty+":"+sym,sym};hSel=null;
+  if((S.view==="crypto")!==(ty==="crypto")){S.view=ty==="crypto"?"crypto":"stock";if(tab==="crypto"||tab==="stock")tab=S.view==="crypto"?"crypto":"stock";save();render()}
+  $("hQ").value=sym+" (no data yet)";$("hRes").hidden=true;
+  $("hSel").textContent=`Adding ${sym} without market data. Enter your quantity and the price you paid. It is tracked with your stop-loss and target, and picks up prices automatically if it appears in the data later.`;
+}
+$("hQ").addEventListener("input",()=>{hSel=null;hManual=null;hSearch()});
 $("hQ").addEventListener("focus",hSearch);
 $("hQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const b=$("hRes").querySelector("[data-pick]");if(b)pick(b.dataset.pick)}});
 $("hAdd").onclick=()=>{
   const a=A[hSel],qty=parseFloat($("hQty").value),buy=parseFloat($("hBuy").value);
+  if(hManual){
+    if(!(qty>0)||!(buy>0))return status("Enter the quantity and the price you paid.",1);
+    H.push({key:hManual.key,sym:hManual.sym,qty,buy,stop:buy*(1-S.stop/100),target:buy*(1+Math.max(S.tp,S.stop*1.5)/100),sellBy:day(S.days)});
+    save();render();$("hQty").value="";$("hBuy").value="";$("hQ").value="";hManual=null;$("hSel").textContent="Holding added without market data.";status("Holding added.");return;
+  }
   if(!a||!(qty>0)||!(buy>0))return status("Search and pick an asset, then enter quantity and buy price.",1);
   const p=plan(a,1e12);
   H.push({key:hSel,sym:a.sym,qty,buy,stop:buy*(1-p.stopP/100),target:buy*(1+p.tpP/100),sellBy:day(S.days)});
@@ -725,6 +741,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.del){delete A[t.dataset.del];save();render()}
   if(t.dataset.h){H.splice(+t.dataset.h,1);save();render()}
   if(t.dataset.pick)pick(t.dataset.pick);
+  if(t.dataset.manual)pickManual(t.dataset.manual);
   if(t.dataset.ask){const a=A[t.dataset.ask],ta=$("ask-"+a.id.replace(":","_")),txt=askText(a,plan(a,1e12));
     ta.value=txt;ta.hidden=false;ta.select();
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>t.textContent="Copied! Paste it into Claude chat").catch(()=>{document.execCommand("copy");t.textContent="Select and copy the text below"})}
