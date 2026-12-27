@@ -35,6 +35,16 @@ BURSA = ("1155,1295,1023,1066,5347,5183,6033,5681,5225,8869,3182,4715,4197,5285,
 STABLE = {"USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "PYUSD", "USDE"}
 # Only used if Luno's own list cannot be read
 FALLBACK = "BTC ETH XRP LTC SOL ADA DOGE LINK AVAX DOT BCH UNI XLM TRX ATOM AAVE SHIB POL".split()
+# Luno assets that may only be on Instant Buy/Sell (no trading market), as {symbol: CoinGecko id}.
+# They are priced from CoinGecko and marked "Instant" on the page. Delete a line to hide a coin.
+LUNO_EXTRA = {"TRX": "tron", "TIA": "celestia", "INJ": "injective-protocol", "SEI": "sei-network", "S": "sonic-3",
+              "STRK": "starknet", "SUI": "sui", "TON": "the-open-network", "BERA": "berachain-bera",
+              "ARB": "arbitrum", "IMX": "immutable-x", "LRC": "loopring", "OP": "optimism", "ANKR": "ankr",
+              "ENS": "ethereum-name-service", "ZRO": "layerzero", "LDO": "lido-dao",
+              "JUP": "jupiter-exchange-solana", "PYTH": "pyth-network",
+              "ASI": "artificial-superintelligence-alliance", "TAO": "bittensor", "RENDER": "render-token",
+              "VIRTUAL": "virtual-protocol", "AXS": "axie-infinity", "SAND": "the-sandbox", "APE": "apecoin",
+              "ONDO": "ondo-finance", "PAXG": "pax-gold", "HNT": "helium"}
 # ============================================================
 
 CG = "https://api.coingecko.com/api/v3"
@@ -162,17 +172,52 @@ def fetch_crypto():
     want = {s for s in luno if s not in STABLE}
     headers = {"x-cg-demo-api-key": CG_KEY} if CG_KEY else {}
     markets, seen = [], set()
+
+    def keep(d, sym):
+        item = {k: d.get(k) for k in CG_FIELDS}
+        item["symbol"] = sym.lower()
+        item["sparkline_in_7d"] = {"price": [sig(p) for p in (d.get("sparkline_in_7d") or {}).get("price", [])]}
+        markets.append(item)
+        seen.add(sym)
+
     for page in (1, 2):
         rows = get(f"{CG}/coins/markets?vs_currency=myr&order=market_cap_desc&per_page=250&page={page}"
                    f"&sparkline=true&price_change_percentage=24h,7d", headers)
         for d in rows:
-            s = d["symbol"].upper()
-            if s in want and s not in seen:
-                seen.add(s)
-                item = {k: d.get(k) for k in CG_FIELDS}
-                item["sparkline_in_7d"] = {"price": [sig(p) for p in (d.get("sparkline_in_7d") or {}).get("price", [])]}
-                markets.append(item)
+            sym = d["symbol"].upper()
+            if sym in want and sym not in seen:
+                keep(d, sym)
         time.sleep(2)
+    # Small coins outside CoinGecko's top 500: look each one up by name
+    ids = {}
+    for sym in sorted(want - seen)[:40]:
+        try:
+            r = get(f"{CG}/search?query={sym}", headers)
+            hits = [c for c in r.get("coins", []) if c.get("symbol", "").upper() == sym]
+            hits.sort(key=lambda c: c.get("market_cap_rank") or 10 ** 9)
+            if hits:
+                ids[sym] = hits[0]["id"]
+        except Exception as e:
+            print("coin search failed", sym, e)
+        time.sleep(2.2)
+    # Luno Instant Buy/Sell assets (explicit ids avoid look-alike symbols)
+    extra = []
+    for sym, cid in LUNO_EXTRA.items():
+        if sym not in seen and sym not in ids and sym not in STABLE:
+            ids[sym] = cid
+            extra.append(sym)
+    if ids:
+        try:
+            rows = get(f"{CG}/coins/markets?vs_currency=myr&ids={','.join(ids.values())}&per_page=250"
+                       f"&sparkline=true&price_change_percentage=24h,7d", headers)
+            by_id = {d["id"]: d for d in rows}
+            for sym, cid in ids.items():
+                if cid in by_id and sym not in seen:
+                    keep(by_id[cid], sym)
+        except Exception as e:
+            print("extra coin lookup failed:", e)
+    extra = [x for x in extra if x in seen]
+    print("crypto:", len(markets), "coins,", len(extra), "Instant Buy/Sell only")
     if not markets:
         return None
     news = {}
@@ -183,7 +228,7 @@ def fetch_crypto():
         except Exception:
             news[s] = []
         time.sleep(0.4)
-    return {"ts": time.time(), "fx": get_fx(), **FX_INFO, "lunoOk": luno_ok, "luno": luno, "markets": markets, "news": news}
+    return {"ts": time.time(), "fx": get_fx(), **FX_INFO, "lunoOk": luno_ok, "luno": luno, "extra": extra, "markets": markets, "news": news}
 
 
 # ---------------- US shares (Finnhub) ----------------
