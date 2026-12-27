@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
 <title>Luno & Shares Analyser (MYR)</title>
 <style>
-:root{--bg:#f3f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--accent-soft:#eaf1ff;--gain:#15803d;--loss:#b91c1c;--warn:#a16207;--font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
+:root{color-scheme:dark;--bg:#0b1220;--card:#111a2c;--card2:#0f1729;--ink:#e6eaf3;--muted:#8d9ab3;--line:#222e47;--accent:#5b9dff;--accent-soft:#17274a;--gain:#4ade80;--loss:#f87171;--warn:#fbbf24;--font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
 [hidden]{display:none!important}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-.top{background:#0f172a;color:#fff;padding:20px 0}
+.top{background:#080d19;border-bottom:1px solid var(--line);color:#fff;padding:20px 0}
 .top .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .top h1{margin:0;font-size:1.25rem;font-weight:650;letter-spacing:-.01em}
-.top p{margin:2px 0 0;color:#94a3b8;font-size:.85rem}
-.chip{display:inline-block;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:4px 10px;font-size:.78rem;margin-left:6px}
-.bar2{background:#fff;border-bottom:1px solid var(--line)}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+.chip{display:inline-block;background:#141f36;color:#b4c0d8;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:.78rem;margin-left:6px}
+.bar2{background:var(--card);border-bottom:1px solid var(--line)}
 .bar2 .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
-.seg{display:inline-flex;background:#eef2f7;border-radius:8px;padding:3px}
+.seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px}
 .seg button{background:none;color:var(--muted);border:0;padding:6px 14px;border-radius:6px}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.14)}
+.seg button.on{background:#22335a;color:#fff}
 main{padding-top:18px;padding-bottom:20px}
 .panel,.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
 h2{font-size:.95rem;margin:0 0 10px;font-weight:650}
@@ -28,13 +29,14 @@ h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 14px;flex-wrap:wrap}
 .tab{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px}
 .tab.on{color:var(--accent);border-bottom-color:var(--accent)}
-button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:8px 14px;border:1px solid transparent;background:var(--accent);color:#fff}
-button:hover{filter:brightness(1.08)}
-button.ghost{background:#fff;color:var(--ink);border-color:var(--line)} button.ghost:hover{background:#f8fafc;filter:none}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:8px 14px;border:1px solid transparent;background:#3b82f6;color:#fff}
+button:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;color:var(--ink);border-color:#2f3d5c} button.ghost:hover{background:#18233b;filter:none}
 button.sm{padding:4px 10px;font-size:.8rem}
-:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+:focus-visible{outline:3px solid #3b6fd1;outline-offset:2px}
 label{display:block;font-size:.76rem;color:var(--muted);margin-bottom:3px}
-input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #2a3858;border-radius:8px;font:inherit;background:#0d1526;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#5f6d8a}
 input[type=checkbox]{width:auto;margin-right:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
 .tool{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -45,35 +47,44 @@ table{width:100%;border-collapse:collapse;font-size:.86rem}
 .scroll table{min-width:880px}
 th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-th{position:sticky;top:0;background:#f8fafc;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;font-weight:650;z-index:1}
-tbody tr:hover td{background:#f8fafc} tr:last-child td{border-bottom:0}
-.nm small{display:block;font-size:.76rem}
+th{position:sticky;top:0;background:var(--card2);color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;font-weight:650;z-index:1}
+tbody tr:hover td{background:#16213a} tr:last-child td{border-bottom:0}
+.nm b{font-size:1rem}
+.nm small{display:block;font-size:.82rem}
 .gain{color:var(--gain)} .loss{color:var(--loss)} .warn{color:var(--warn)}
 .sig{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.05em;padding:1px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
-.sig.BUY{background:#dcfce7;color:#166534} .sig.WATCH{background:#fef3c7;color:#92400e} .sig.AVOID{background:#fee2e2;color:#991b1b}
-.mk{display:inline-block;font-size:.66rem;font-weight:600;background:#eef2f7;color:#475569;padding:1px 6px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.sig.BUY{background:rgba(74,222,128,.16);color:#4ade80} .sig.WATCH{background:rgba(251,191,36,.16);color:#fbbf24} .sig.AVOID{background:rgba(248,113,113,.16);color:#f87171}
+.mk{display:inline-block;font-size:.66rem;font-weight:600;background:#1b2845;color:#a9b8d4;padding:1px 6px;border-radius:4px;margin-left:8px;vertical-align:middle}
 .pill{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:600;font-size:.78rem}
-.pill.g{background:#dcfce7;color:#166534} .pill.a{background:#fef3c7;color:#92400e} .pill.r{background:#fee2e2;color:#991b1b} .pill.gr{background:#eef2f7;color:#475569}
+.pill.g{background:rgba(74,222,128,.16);color:#4ade80} .pill.a{background:rgba(251,191,36,.16);color:#fbbf24} .pill.r{background:rgba(248,113,113,.16);color:#f87171} .pill.gr{background:#1b2845;color:#a9b8d4}
 .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
-.sym{font-size:1.2rem;font-weight:700} .price{text-align:right}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0}
-.stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.stat span{font-size:.72rem;color:var(--muted)} .stat b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums}
-.stat i{display:block;height:4px;border-radius:2px;background:#e2e8f0;margin-top:6px;position:relative;overflow:hidden}
+.sym{font-size:1.3rem;font-weight:700} .nmx{font-size:.95rem;color:var(--muted)} .price{text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0 8px}
+.stat{display:block;text-align:left;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-weight:400}
+.stat:hover{background:#16213a;filter:none}
+.stat span{font-size:.72rem;color:var(--muted)} .stat em{font-style:normal;color:var(--accent);margin-left:2px}
+.stat b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.stat i{display:block;height:4px;border-radius:2px;background:#25324f;margin-top:6px;position:relative;overflow:hidden}
 .stat i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--accent)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.mt td{padding:5px 4px;border-bottom:1px solid #f1f5f9} .mt td:last-child{text-align:right}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#cbd5e1} .d1{background:#16a34a} .d5{background:#d97706} .d0{background:#dc2626}
-.plan{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.mt td{padding:4px 4px;border-bottom:1px solid #1a2540} .mt td:last-child{text-align:right;vertical-align:top;padding-top:8px}
+.mbtn{background:none;border:0;color:var(--ink);padding:5px 0;font-weight:400;text-align:left;border-radius:4px}
+.mbtn:hover{background:none;color:#fff;filter:none}
+.mbtn .q{display:inline-block;width:15px;height:15px;line-height:14px;text-align:center;border:1px solid #3b4d75;border-radius:50%;font-size:.68rem;color:var(--accent);margin-left:7px;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#475674} .d1{background:#4ade80} .d5{background:#fbbf24} .d0{background:#f87171}
+.ex{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;margin:4px 0 8px;font-size:.84rem;line-height:1.55;text-align:left;white-space:normal}
+.ex p{margin:0 0 6px} .ex p:last-child{margin:0}
+.ex .gd{color:var(--gain);font-weight:600} .ex .bd{color:var(--warn);font-weight:600} .ex .ty{color:var(--accent);font-weight:600} .ex .vd{color:var(--ink);border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+.plan{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .plan>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.88rem}
 .plan>div.note{display:block}
 .news ul{padding:0;margin:0} .news li{list-style:none;font-size:.84rem;margin-bottom:6px}
-.nd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#94a3b8} .np{background:#16a34a} .nn{background:#dc2626}
-a{color:var(--accent)}
+.nd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#64748b} .np{background:#4ade80} .nn{background:#f87171}
+a{color:#7db4ff}
 textarea{height:130px;font-size:.8rem;margin-top:8px}
 .search{position:relative}
-.results{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.14);max-height:290px;overflow:auto}
-.results button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:0;font-weight:400;padding:9px 12px}
+.results{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:#111a2c;border:1px solid #2f3d5c;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5);max-height:290px;overflow:auto}
+.results button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-radius:0;font-weight:400;padding:9px 12px}
 .results button:hover{background:var(--accent-soft);filter:none} .results small{margin-left:6px}
 .foot{color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);padding:18px 0 44px}
 .foot b{color:var(--ink)}
@@ -126,7 +137,7 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
  <h2>My holdings (what I actually bought)</h2>
  <div class="grid">
   <div class="search"><label for="hQ">Find an asset</label><input id="hQ" placeholder="Type a name or symbol, e.g. BTC or Maybank" autocomplete="off"><div id="hRes" class="results" hidden></div></div>
-  <div><label for="hQty">Quantity (fractions allowed for crypto)</label><input id="hQty" type="number" step="any" min="0"></div>
+  <div><label for="hQty">Quantity</label><input id="hQty" type="number" step="any" min="0"></div>
   <div><label for="hBuy">Buy price (RM each)</label><input id="hBuy" type="number" step="any" min="0"></div>
   <button id="hAdd">Add holding</button>
  </div>
@@ -404,16 +415,98 @@ const sig=a=>`<span class="sig ${a.action}" title="${SIGT[a.action]}">${SIGN[a.a
 const dot=s=>`<span class="dot ${s==null?"":"d"+String(s).replace(".","")}"></span>`;
 function spark(a){const p=a.spark;if(!p||p.length<2)return"";const mn=Math.min(...p),mx=Math.max(...p),w=90,h=26;
   const pts=p.map((v,i)=>`${(i/(p.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join(" ");
-  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${p[p.length-1]>=p[0]?"#16a34a":"#dc2626"}" stroke-width="1.8" points="${pts}"/></svg>`}
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${p[p.length-1]>=p[0]?"#4ade80":"#f87171"}" stroke-width="1.8" points="${pts}"/></svg>`}
+
+
+// ----- plain-English explanations (tap an item in the analysis) -----
+const pr=v=>String(+(v*100).toFixed(2));
+const GUIDE={
+ "Volume / market cap":(a,m)=>({what:`Out of the coin's total value, how much changed hands in the last 24 hours. It shows how easy it is to buy or sell without moving the price. A value of ${m.txt} means that for every RM 100 of the coin's value, about RM ${(parseFloat(m.txt)||0).toFixed(2)} was traded today.`,
+   good:`${pr(CFG.volRatio[0])}% or more: plenty of people are trading it.`,
+   bad:`${pr(CFG.volRatio[1])}% or less: few people are trading it ("thin"), so the price can jump around and it may be hard to sell.`,
+   typ:"Big, popular coins are often around 2% to 10% on a normal day. It rises in busy or panicky markets."}),
+ "Volatility (daily, 7d)":(a,m)=>({what:`How much the price usually moves up or down in one day, measured over the past week. Higher means a bumpier ride, with bigger possible gains and bigger losses. On RM 1,000, a ${m.txt} day is roughly RM ${(parseFloat(m.txt)*10||0).toFixed(0)}.`,
+   good:`${CFG.vol[0]}% or less a day: fairly calm for crypto.`,
+   bad:`${CFG.vol[1]}% or more a day: very bumpy. Ordinary movement can hit your stop-loss, so keep the amount small.`,
+   typ:"Large coins like Bitcoin often move about 2% to 4% a day. Small coins can move 6% or more. Big shares usually move 1% to 2% a day."}),
+ "Market cap (crypto)":()=>({what:"The total value of every coin in existence (price times number of coins). Bigger usually means more established and harder to push around.",
+   good:`${big(CFG.mcap[0])} or more: large and established.`,
+   bad:`${big(CFG.mcap[1])} or less: small. It can swing wildly and small coins fail more often.`,
+   typ:"The very biggest coins, like Bitcoin and Ethereum, are worth hundreds of billions to trillions of ringgit. Most other coins are far smaller."}),
+ "Market cap (share)":()=>({what:"The total value of all the company's shares. Bigger companies are generally more stable and easier to buy and sell.",
+   info:"On Bursa, large companies are worth billions of ringgit, while very small ones (under about RM 1 billion) can be harder to trade."}),
+ "24h trading volume":()=>({what:"The total amount of money traded in this coin over the last 24 hours.",
+   info:"There is no good or bad number by itself. Compare it with the coin's size using Volume / market cap."}),
+ "Circulating supply":()=>({what:"How many coins exist right now and can be traded.",
+   info:"A big number on its own means little. Compare it with the maximum supply."}),
+ "Max supply":()=>({what:"The most coins that will ever exist. \"No cap\" means more can keep being created, which can slowly reduce each coin's value, a bit like printing money.",
+   info:"Coins with a fixed maximum are often seen as more scarce."}),
+ "Circulating / max supply":()=>({what:"How much of the final supply is already out in the market.",
+   good:`${pr(CFG.supply[0])}% or more: most coins are already released, so less new supply can weigh on the price.`,
+   bad:`${pr(CFG.supply[1])}% or less: many coins are still to be released, which can add selling pressure later.`,
+   typ:"It depends on the coin. Some are almost fully released, others only part-way."}),
+ "Revenue growth (YoY)":()=>({what:"How much more the company sold over the past year compared with the year before. Growing sales are a sign of a healthy business.",
+   good:`${CFG.growth[0]}% or more: growing well.`,
+   bad:`${CFG.growth[1]}% or less: sales are flat or shrinking.`,
+   typ:"Mature, steady companies often grow about 3% to 8% a year. Fast growers reach 15% or more."}),
+ "Revenue per share (TTM)":()=>({what:"The company's sales over the last 12 months divided by its number of shares. It helps you compare the share price with how much the company sells.",
+   info:"For information only. There is no good or bad number by itself."}),
+ "Net profit margin":()=>({what:"Out of every RM 100 of sales, how many ringgit are left as profit after all costs. Higher means the company keeps more of what it earns.",
+   good:`${CFG.margin[0]}% or more: a healthy margin.`,
+   bad:`${CFG.margin[1]}% or less: the company is barely profitable or losing money.`,
+   typ:"It varies a lot by industry: supermarkets are often 2% to 5%, software 20% or more. Many companies land around 8% to 12%."}),
+ "EPS (TTM)":()=>({what:"Earnings per share: the company's profit over the last 12 months divided by its number of shares.",
+   good:"Above zero: the company made a profit.",
+   bad:"Below zero: the company lost money.",
+   typ:"A bigger EPS is not automatically better. Compare it with the share price using the P/E."}),
+ "P/E":()=>({what:"Price-to-earnings: how many years of the company's current profit you pay for the share. A P/E of 20 means paying RM 20 for each RM 1 of yearly profit.",
+   good:`${CFG.pe[0]} or lower: a reasonable price for the profit.`,
+   bad:`${CFG.pe[1]} or higher: expensive, because the price already expects a lot of future growth. A negative P/E means the company is losing money.`,
+   typ:"The long-run average for big US companies is roughly 15 to 20. Fast-growing tech is often higher, and banks and utilities are often lower."}),
+ "ROE":()=>({what:"Return on equity: how much profit the company makes from the money its shareholders have put in. Higher shows the company uses money well.",
+   good:`${CFG.roe[0]}% or more: strong.`,
+   bad:`${CFG.roe[1]}% or less: weak.`,
+   typ:"Around 10% to 15% is common for healthy companies. A very high ROE can also come from heavy borrowing, so check the debt too."}),
+ "Debt / equity":()=>({what:"How much the company has borrowed compared with what its owners have invested. A value of 1.0 means the debt equals the owners' money.",
+   good:`${CFG.de[0]} or lower: comfortable.`,
+   bad:`${CFG.de[1]} or higher: heavily borrowed, which is riskier when profits fall or interest costs rise.`,
+   typ:"It depends on the industry. Banks, telecoms and utilities normally carry more debt than software or consumer companies."}),
+ "Beta (market sensitivity)":()=>({what:"How strongly the share moves with the overall market. 1.0 moves like the market, 0.5 moves about half as much, and 1.5 moves about 50% more.",
+   info:"It doesn't change the score directly, but a beta above 1.5 raises the risk score. Calm, defensive companies are often 0.3 to 0.8, and fast-moving tech is often 1.2 or more."}),
+ "5-day return":()=>({what:"How much the price changed over the last 5 trading days.",
+   info:"It feeds the Performance score. Strong recent gains show momentum, but they can also mean you would be buying after the rise."}),
+ "13-week return":()=>({what:"How much the price changed over roughly the last 3 months.",
+   info:"It feeds the Performance score. It shows the bigger trend, while the 5-day figure shows the latest move."})
+};
+function explain(a,m){
+  const key=m.label==="Market cap"?(a.type==="crypto"?"Market cap (crypto)":"Market cap (share)"):m.label,g=GUIDE[key];
+  if(!g)return"";
+  const e=g(a,m);let v;
+  if(m.txt==="n/a")v="No data for this item from the free data source, so it is left out of the score.";
+  else if(m.score===1)v=`Your value, <b>${m.txt}</b>, is in the good range.`;
+  else if(m.score===.5)v=`Your value, <b>${m.txt}</b>, is in the middle: not a strength, and not a red flag.`;
+  else if(m.score===0)v=`Your value, <b>${m.txt}</b>, is in the weak range, so it lowers the score.`;
+  else v=`Your value is <b>${m.txt}</b>. ${e.info||"This is shown for information and does not change the score directly."}`;
+  return`<p>${e.what}</p>`+(e.good?`<p><span class="gd">Good:</span> ${e.good}</p>`:"")+(e.bad?`<p><span class="bd">Be careful:</span> ${e.bad}</p>`:"")+(e.typ?`<p><span class="ty">Usual range (rule of thumb):</span> ${e.typ}</p>`:"")+`<p class="vd">${v}</p>`;
+}
+const metricRows=(a,m)=>`<tr><td><button type="button" class="mbtn" data-ex="1" aria-expanded="false">${dot(m.score)}${m.label}<span class="q">?</span></button></td><td>${m.txt}</td></tr><tr hidden><td colspan="2"><div class="ex">${explain(a,m)}</div></td></tr>`;
+const TILEX={
+ "Overall":"A 0 to 100 mix of Performance, Fundamentals, News and Risk. 62 or more (with decent performance and low enough risk) gives BUY, 50 to 61 gives WAIT, and below 50 gives AVOID. Higher is better, but no score guarantees a profit.",
+ "Performance":"How the price has been moving lately: the last 7 days and 24 hours for crypto, the last 5 days and 13 weeks for shares. 50 is neutral, and higher means upward momentum. Remember a big rise can also mean you would be buying late.",
+ "Fundamentals":"How healthy the business or coin looks from the numbers listed below (profit, debt, size and trading activity). Higher is better.",
+ "News":"The mood of recent headlines, judged by a simple keyword check. 50 is neutral. It can miss context, so read the headlines yourself too.",
+ "Risk":"How bumpy or fragile this looks. Under 35 is Low, 35 to 59 is Medium, and 60 or more is High. Higher risk means a smaller suggested amount.",
+ "Confidence":"How complete and consistent the data is, capped at 80%. It is not the chance of making money."
+};
 
 function planHTML(a,p,note){
   const cr=a.type==="crypto",u=(amt,pr)=>cr?` <small>(≈ ${units(amt/pr)} ${esc(a.sym)})</small>`:"";
   let sz;
   if(a.type==="klse")sz=`Bursa trades in lots of 100 shares: ${p.lots} lot(s) = ${myr(p.lots*a.price*100)}${p.lots<1?" (this amount is below one lot)":""}.`;
   else if(a.type==="stock")sz=p.whole>=1?`About ${p.whole} whole share(s).`:"Less than one share: needs a broker that sells fractional shares.";
-  else sz="Crypto can be bought in small fractions, not whole coins. Check Luno's minimum order size.";
+  else sz="";
   return(note?`<div class="note" style="margin-bottom:6px">${note}</div>`:"")+
-  `<div><span>Invest</span><b>${myr(p.amt)}${u(p.amt,a.price)}</b></div><div class="note">${sz}</div>`+
+  `<div><span>Invest</span><b>${myr(p.amt)}${u(p.amt,a.price)}</b></div>${sz?`<div class="note">${sz}</div>`:""}`+
   p.tr.map((t,i)=>`<div><span>Step ${i+1}: buy at ${myr(t.pr)}</span><span>${myr(t.amt)}${u(t.amt,t.pr)}</span></div>`).join("")+
   `<div><span>Sell target (+${p.tpP.toFixed(1)}%)</span><b class="gain">${myr(p.target)}</b></div>
    <div><span>Stop-loss (-${p.stopP.toFixed(1)}%)</span><b class="loss">${myr(p.stop)}</b></div>
@@ -421,18 +514,18 @@ function planHTML(a,p,note){
    <div><span>Best / expected / worst</span><span><span class="gain">${myr(p.best)}</span> / ${myr(p.exp)} / <span class="loss">${myr(p.worst)}</span></span></div>
    <div class="note">Illustration only: assumes a ${(p.pw*100).toFixed(0)}% chance of hitting the target first.</div>`;
 }
-const tile=(l,v,t)=>`<div class="stat"><span>${l}</span><b>${t||Math.round(v)}</b><i style="--w:${clamp(Math.round(v),0,100)}%"></i></div>`;
+const tile=(l,v,t)=>`<button type="button" class="stat" data-tile="${l}"><span>${l}<em>?</em></span><b>${t||Math.round(v)}</b><i style="--w:${clamp(Math.round(v),0,100)}%"></i></button>`;
 function card(a,p){
   const full=plan(a,1e12);let body;
   if(a.action==="BUY")body=p.amt>0?planHTML(a,p,""):planHTML(a,full,"Your budget is already allocated to higher-ranked picks. This is the size you would use if you had room.");
   else if(a.action==="WATCH")body=planHTML(a,p,"Signal is WAIT: not strong enough to buy now. If you still want to trade it, this is a reduced size (half).");
   else body=`<div class="note">Signal is AVOID: its score or risk fails your rules, so no buy plan is shown. If you already hold it, keep your stop-loss in mind.</div>`;
   return`<article class="card" id="card-${a.id.replace(":","_")}">
-  <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span><div class="note">${esc(a.name)}</div></div>
+  <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span><div class="nmx">${esc(a.name)}</div></div>
    <div class="price"><b>${myr(a.price)}</b> <span class="${cls(a.c24)}">${a.c24==null?"":pc(a.c24)+" today"}</span><div class="note">Source: ${esc(a.src)}</div></div></div>
-  <div class="stats">${tile("Overall",a.score)}${tile("Performance",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div>
+  <div class="stats">${tile("Overall",a.score)}${tile("Performance",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div><div class="ex" hidden></div>
   <div class="cols">
-   <div><h3>${a.type==="crypto"?"Crypto analysis":"Share analysis"}</h3><table class="mt">${a.metrics.map(m=>`<tr><td>${dot(m.score)}${m.label}</td><td>${m.txt}</td></tr>`).join("")}</table>
+   <div><h3>${a.type==="crypto"?"Crypto analysis":"Share analysis"}</h3><table class="mt">${a.metrics.map(m=>metricRows(a,m)).join("")}</table><p class="note">Tap any item for a plain-English explanation.</p>
     <h3>Risk reasons</h3><div class="note">${a.why.length?a.why.map(esc).join("<br>"):"No major flags"}</div></div>
    <div><h3>Trade plan (short term)</h3><div class="plan">${body}</div>
     <h3>Recent news</h3><div class="news"><ul>${a.news.length?a.news.map((n,i)=>`<li><span class="nd ${n.s>0?"np":n.s<0?"nn":""}"></span>${a.links&&a.links[i]?`<a href="${esc(a.links[i])}" target="_blank" rel="noopener">${esc(n.t)}</a>`:esc(n.t)}</li>`).join(""):"<li class='note'>No recent headlines found.</li>"}</ul></div></div>
@@ -560,6 +653,8 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".search"))$("hRes").hidden=true;
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.tab){tab=t.dataset.tab;showTab()}
+  if(t.dataset.ex){const r=t.closest("tr").nextElementSibling;r.hidden=!r.hidden;t.setAttribute("aria-expanded",String(!r.hidden))}
+  if(t.dataset.tile){const box=t.closest(".stats").nextElementSibling,k=t.dataset.tile;if(!box.hidden&&box.dataset.k===k)box.hidden=true;else{box.textContent=TILEX[k];box.dataset.k=k;box.hidden=false}}
   if(t.dataset.view){S.view=t.dataset.view;save();render()}
   if(t.dataset.deep){OPEN.add(t.dataset.deep);render();const el=document.getElementById("card-"+t.dataset.deep.replace(":","_"));if(el)el.scrollIntoView({behavior:"smooth"})}
   if(t.dataset.del){delete A[t.dataset.del];save();render()}
