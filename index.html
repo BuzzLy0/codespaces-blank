@@ -133,6 +133,14 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
  <p class="note" id="hSel">Pick an asset from the search results first.</p>
  <div class="scroll"><table><thead><tr><th>Asset</th><th>Qty</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Stop</th><th>Target</th><th>Sell by</th><th>Action</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
  <p class="note">Stop, target and sell-by are fixed when you add a holding. Prices refresh when the data reloads.</p>
+
+ <h3>Backup and restore</h3>
+ <p class="note">Your holdings and settings are saved in this browser only. Export a backup here, then import it on your other device, or after clearing your browser. The backup contains no keys or passwords.</p>
+ <div class="tool"><button id="bkExport" class="ghost sm">Export backup</button><button id="bkDownload" class="ghost sm">Download backup file</button>
+  <label class="note" style="margin:0">Load from file: <input id="bkFile" type="file" accept=".json,application/json" style="width:auto"></label></div>
+ <textarea id="bkText" placeholder="Your backup text appears here after you press Export. To import, paste a backup here (or load a file), then press one of the Import buttons."></textarea>
+ <div class="tool" style="margin-top:8px"><button id="bkReplace" class="ghost sm">Import: replace my holdings</button><button id="bkMerge" class="ghost sm">Import: add to my holdings</button></div>
+ <p class="note" id="bkMsg"></p>
 </section>
 
 <section id="t-set" class="panel" hidden>
@@ -502,6 +510,47 @@ $("hAdd").onclick=()=>{
   H.push({key:hSel,sym:a.sym,qty,buy,stop:buy*(1-p.stopP/100),target:buy*(1+p.tpP/100),sellBy:day(S.days)});
   save();render();$("hQty").value="";$("hQ").value="";hSel=null;$("hSel").textContent="Holding added. Pick another asset to add more.";status("Holding added.");
 };
+// ----- backup and restore -----
+const BKS=["budget","maxPct","maxLoss","stop","tp","days"];
+const bkData=()=>JSON.stringify({app:"luno-analyser",v:1,saved:new Date().toISOString(),settings:{budget:S.budget,maxPct:S.maxPct,maxLoss:S.maxLoss,stop:S.stop,tp:S.tp,days:S.days,view:S.view},holdings:H},null,1);
+function bkMsg(t,bad){const m=$("bkMsg");m.textContent=t;m.style.color=bad?"var(--loss)":"var(--muted)"}
+$("bkExport").onclick=async()=>{
+  const t=bkData();$("bkText").value=t;$("bkText").select();
+  try{await navigator.clipboard.writeText(t);bkMsg("Backup created and copied. Paste it into the same box on your other device, then press Import.")}
+  catch(e){document.execCommand("copy");bkMsg("Backup created. Select all the text in the box, copy it, and paste it on your other device.")}
+};
+$("bkDownload").onclick=()=>{
+  const u=URL.createObjectURL(new Blob([bkData()],{type:"application/json"})),a=document.createElement("a");
+  a.href=u;a.download="luno-analyser-backup-"+day(0)+".json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),2000);bkMsg("Backup file downloaded.");
+};
+$("bkFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{$("bkText").value=String(r.result);bkMsg("File loaded. Now press one of the Import buttons.")};r.readAsText(f);
+});
+function bkParse(){
+  let d;try{d=JSON.parse($("bkText").value)}catch(e){throw new Error("That is not a valid backup. Paste the full text from Export.")}
+  if(!d||d.app!=="luno-analyser"||!Array.isArray(d.holdings))throw new Error("That does not look like a backup from this tool.");
+  const n=v=>typeof v==="number"&&isFinite(v);
+  const hs=d.holdings.filter(h=>h&&/^(crypto|stock|klse):[A-Za-z0-9.\-]{1,15}$/.test(h.key)&&n(h.qty)&&h.qty>0&&n(h.buy)&&h.buy>0&&n(h.stop)&&n(h.target)&&/^\d{4}-\d{2}-\d{2}$/.test(h.sellBy))
+    .map(h=>({key:h.key,sym:String(h.sym||h.key.split(":")[1]).slice(0,15),qty:h.qty,buy:h.buy,stop:h.stop,target:h.target,sellBy:h.sellBy}));
+  const st=d.settings||{},s={};
+  BKS.forEach(k=>{if(n(st[k])&&st[k]>0)s[k]=st[k]});
+  if(["both","crypto","stock"].includes(st.view))s.view=st.view;
+  return{hs,s,skipped:d.holdings.length-hs.length};
+}
+function bkImport(replace){
+  try{
+    const {hs,s,skipped}=bkParse();
+    if(replace&&!hs.length)throw new Error("No valid holdings were found in this backup, so nothing was changed.");
+    if(replace)H=hs;
+    else{const id=h=>[h.key,h.qty,h.buy,h.sellBy].join("|"),seen=new Set(H.map(id));hs.forEach(h=>{if(!seen.has(id(h)))H.push(h)})}
+    Object.assign(S,s);BKS.forEach(k=>{$(k).value=S[k]});
+    save();render();
+    bkMsg(`Imported ${hs.length} holding(s)${skipped?`, skipped ${skipped} invalid`:""}. Budget and risk settings were restored too.`);
+  }catch(e){bkMsg(e.message,1)}
+}
+$("bkReplace").onclick=()=>bkImport(true);$("bkMerge").onclick=()=>bkImport(false);
 // ----- buttons -----
 $("scanC").onclick=()=>run(scanCrypto);
 $("scanS").onclick=()=>run(async()=>{let err;try{await scanShares()}catch(e){err=e}try{await scanBursa()}catch(e){err=err||e}if(err)throw err});
