@@ -93,7 +93,7 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
 <body>
 <header class="top"><div class="wrap">
  <div><h1>Luno & Shares Analyser</h1><p>Short-term ideas in Malaysian Ringgit (RM)</p></div>
- <div><span class="chip" id="tsChip">Data: loading…</span><span class="chip" id="fxChip">USD→MYR: …</span></div>
+ <div><span class="chip" id="fxChip">USD→MYR: …</span></div>
 </div></header>
 <div class="bar2"><div class="wrap">
  <div class="seg" id="viewSeg" role="group" aria-label="What do you trade?">
@@ -297,7 +297,7 @@ function applyNews(a,titles,links){
 const TS={},OPEN=new Set();
 const RAW=(()=>{const h=location.hostname;if(h.endsWith(".github.io")){const u=h.split(".")[0],r=location.pathname.split("/")[1];if(u&&r)return `https://raw.githubusercontent.com/${u}/${r}/main/data/`}return""})();
 const ago=ts=>{if(!ts)return"unknown time";const m=Math.round((Date.now()/1000-ts)/60);return m<1?"just now":m<90?m+" min ago":Math.round(m/60)+" h ago"};
-function showTs(){const t=Object.values(TS).filter(Boolean);$("tsChip").textContent=t.length?"Oldest data: "+ago(Math.min(...t)):"Data: not loaded yet"}
+function showTs(){}
 async function loadData(name){
   const urls=[];if(RAW)urls.push(RAW+name+".json");urls.push("data/"+name+".json");
   let D=null,err="";
