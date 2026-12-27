@@ -5,126 +5,134 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luno & Shares Analyser (MYR)</title>
 <style>
-/* ===== EASY CHANGES: colors ===== */
-:root{--ink:#1e1b3a;--muted:#6b6f8d;--line:#e3e5f2;--card:#fff;--gain:#12a150;--loss:#e0364b;--warn:#e89a0c;
---p1:#6d28d9;--p2:#0ea5e9;--p3:#14b8a6;--crypto:#f59e0b;--share:#2563eb;--font:"Segoe UI",system-ui,sans-serif}
+:root{--bg:#f3f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--accent-soft:#eaf1ff;--gain:#15803d;--loss:#b91c1c;--warn:#a16207;--font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--font);color:var(--ink);line-height:1.5;background:linear-gradient(160deg,#ece9ff 0%,#e4f4fb 50%,#e3f8f1 100%) fixed}
-header{background:linear-gradient(120deg,var(--p1),var(--p2) 60%,var(--p3));color:#fff;padding:28px 16px 70px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header .wrap{padding:0}
-h1{margin:0;font-size:1.6rem} header p{margin:4px 0 0;opacity:.9}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{background:rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:.82rem}
-main{max-width:1080px;margin:-48px auto 60px;padding:0 16px}
-.panel,.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 6px 24px rgba(60,40,140,.09)}
-.card{border-left:6px solid var(--line)} .card.BUY{border-left-color:var(--gain)} .card.WATCH{border-left-color:var(--warn)} .card.AVOID{border-left-color:var(--loss)}
-.hero{background:linear-gradient(120deg,#fff,#f6f3ff)} h2{font-size:1.05rem;margin:0 0 10px} h3{font-size:.88rem;margin:14px 0 6px;color:var(--p1)}
-.note{color:var(--muted);font-size:.84rem}
-.discl{background:#fff8e6;border:1px solid #f3dca0;border-radius:12px;padding:9px 14px;font-size:.84rem;margin-bottom:16px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tab{background:#fff;color:var(--ink);border:2px solid transparent;border-radius:30px;padding:9px 18px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(60,40,140,.1)}
-.tab.on{color:#fff;background:linear-gradient(120deg,var(--p1),var(--p2))}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
-label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:3px}
-input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
-input[type=checkbox]{width:auto}
-button{padding:9px 16px;border:0;border-radius:10px;background:linear-gradient(120deg,var(--p1),var(--p2));color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:hover{filter:brightness(1.1)} button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line);font-weight:500;padding:5px 11px}
-button.sm{padding:5px 11px;font-size:.82rem}
-:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
-#status{margin:8px 0 0;font-size:.88rem;min-height:1.3em}
-.scroll{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
-.scroll table{min-width:900px}
-th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
-th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-th{color:var(--muted);font-weight:600;font-size:.76rem;position:sticky;top:0;background:#fff}
-tr:hover td{background:#faf9ff} tr.deep td:first-child{box-shadow:inset 4px 0 var(--p1)}
-small{color:var(--muted)}
-.gain{color:var(--gain)} .loss{color:var(--loss)} .warn{color:var(--warn)}
-.badge{display:inline-block;padding:3px 11px;border-radius:20px;font-weight:700;font-size:.78rem;color:#fff;white-space:nowrap}
-.BUY{background:var(--gain)} .WATCH{background:var(--warn)} .AVOID{background:var(--loss)}
-.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:700;font-size:.8rem}
-.g{background:#dcf5e6;color:#0d7a3b} .a{background:#fdf0d0;color:#9a6200} .r{background:#fde0e4;color:#b3243a} .b{background:#e0e9ff;color:#1d4ed8} .gr{background:#ecedf6;color:var(--muted)}
-.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.sym{font-size:1.25rem;font-weight:800} .tag{font-size:.72rem;border-radius:6px;padding:2px 8px;margin-left:6px;color:#fff}
-.tag.crypto{background:var(--crypto)} .tag.stock{background:var(--share)} .tag.klse{background:#c8102e}
-.rings{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
-.ringbox{text-align:center;font-size:.76rem;color:var(--muted)}
-.ring{width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#e8eaf6 0);display:grid;place-items:center;position:relative;margin:0 auto 3px}
-.ring::before{content:"";position:absolute;inset:7px;background:#fff;border-radius:50%} .ring b{position:relative;color:var(--ink);font-size:.95rem}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
-.mt td,.mt th{padding:5px 4px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#c4c7dc} .d1{background:var(--gain)} .d5{background:var(--warn)} .d0{background:var(--loss)}
-.plan{background:linear-gradient(135deg,#f3f0ff,#e9f7fb);border-radius:12px;padding:12px 14px;font-size:.88rem}
-.plan div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
-.news ul{padding:0;margin:0} .news li{list-style:none;font-size:.84rem;margin-bottom:5px} a{color:var(--p1)}
-textarea{height:130px;font-size:.8rem;margin-top:8px}
-.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
 [hidden]{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{background:#0f172a;color:#fff;padding:20px 0}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:1.25rem;font-weight:650;letter-spacing:-.01em}
+.top p{margin:2px 0 0;color:#94a3b8;font-size:.85rem}
+.chip{display:inline-block;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:4px 10px;font-size:.78rem;margin-left:6px}
+.bar2{background:#fff;border-bottom:1px solid var(--line)}
+.bar2 .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#eef2f7;border-radius:8px;padding:3px}
+.seg button{background:none;color:var(--muted);border:0;padding:6px 14px;border-radius:6px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.14)}
+main{padding-top:18px;padding-bottom:20px}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+h2{font-size:.95rem;margin:0 0 10px;font-weight:650}
+h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:16px 0 6px;font-weight:650}
+.note{color:var(--muted);font-size:.82rem} small{color:var(--muted)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 14px;flex-wrap:wrap}
+.tab{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:8px 14px;border:1px solid transparent;background:var(--accent);color:#fff}
+button:hover{filter:brightness(1.08)}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)} button.ghost:hover{background:#f8fafc;filter:none}
+button.sm{padding:4px 10px;font-size:.8rem}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+label{display:block;font-size:.76rem;color:var(--muted);margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.tool{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tool label{margin:0;color:var(--ink);font-size:.86rem} .tool select{width:auto}
+#status{margin:0 0 10px;font-size:.86rem;min-height:1.3em;color:var(--muted)}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+.scroll table{min-width:880px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{position:sticky;top:0;background:#f8fafc;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;font-weight:650;z-index:1}
+tbody tr:hover td{background:#f8fafc} tr:last-child td{border-bottom:0}
+.nm small{display:block;font-size:.76rem}
+.gain{color:var(--gain)} .loss{color:var(--loss)} .warn{color:var(--warn)}
+.sig{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.05em;padding:1px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.sig.BUY{background:#dcfce7;color:#166534} .sig.WATCH{background:#fef3c7;color:#92400e} .sig.AVOID{background:#fee2e2;color:#991b1b}
+.mk{display:inline-block;font-size:.66rem;font-weight:600;background:#eef2f7;color:#475569;padding:1px 6px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:600;font-size:.78rem}
+.pill.g{background:#dcfce7;color:#166534} .pill.a{background:#fef3c7;color:#92400e} .pill.r{background:#fee2e2;color:#991b1b} .pill.gr{background:#eef2f7;color:#475569}
+.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.sym{font-size:1.2rem;font-weight:700} .price{text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat span{font-size:.72rem;color:var(--muted)} .stat b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.stat i{display:block;height:4px;border-radius:2px;background:#e2e8f0;margin-top:6px;position:relative;overflow:hidden}
+.stat i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--accent)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.mt td{padding:5px 4px;border-bottom:1px solid #f1f5f9} .mt td:last-child{text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#cbd5e1} .d1{background:#16a34a} .d5{background:#d97706} .d0{background:#dc2626}
+.plan{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.plan>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.88rem}
+.plan>div.note{display:block}
+.news ul{padding:0;margin:0} .news li{list-style:none;font-size:.84rem;margin-bottom:6px}
+.nd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#94a3b8} .np{background:#16a34a} .nn{background:#dc2626}
+a{color:var(--accent)}
+textarea{height:130px;font-size:.8rem;margin-top:8px}
+.search{position:relative}
+.results{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.14);max-height:290px;overflow:auto}
+.results button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:0;font-weight:400;padding:9px 12px}
+.results button:hover{background:var(--accent-soft);filter:none} .results small{margin-left:6px}
+.foot{color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);padding:18px 0 44px}
+.foot b{color:var(--ink)}
 </style>
 </head>
 <body>
-<header><div class="wrap">
- <h1>🪙 Luno & Shares Analyser</h1>
- <p>Short-term ideas in Malaysian Ringgit (RM): Luno crypto that is performing, and shares that fit you.</p>
- <div class="chips"><span class="chip" id="fxChip">USD→MYR: loading…</span><span class="chip" id="tsChip">Data: loading…</span></div>
+<header class="top"><div class="wrap">
+ <div><h1>Luno & Shares Analyser</h1><p>Short-term ideas in Malaysian Ringgit (RM)</p></div>
+ <div><span class="chip" id="tsChip">Data: loading…</span><span class="chip" id="fxChip">USD→MYR: …</span></div>
 </div></header>
-<main>
-<div class="discl"><b>Not financial advice.</b> This is a rule-based decision aid. Scores, "expected profit" and confidence are illustrations from your own settings, not forecasts. Free data can be delayed or wrong. Short-term trading is risky and you can lose money.</div>
+<div class="bar2"><div class="wrap">
+ <div class="seg" id="viewSeg" role="group" aria-label="What do you trade?">
+  <button data-view="both">Crypto + Shares</button><button data-view="crypto">Crypto only</button><button data-view="stock">Shares only</button>
+ </div>
+ <button id="all" class="ghost">Reload all data</button>
+</div></div>
 
-<section class="panel hero"><h2>⭐ Today's decision</h2><div id="picks" class="note">Press "Reload everything" to scan Luno and your shares.</div></section>
+<main class="wrap">
+<section class="panel"><h2>Today's decision</h2><div id="picks" class="note">Loading…</div></section>
 
-<div class="tabs" role="tablist">
- <button class="tab on" data-tab="crypto">🪙 Luno crypto</button>
- <button class="tab" data-tab="stock">📈 Shares for me</button>
- <button class="tab" data-tab="klse">🇲🇾 Bursa Malaysia</button>
- <button class="tab" data-tab="hold">💼 My holdings</button>
- <button class="tab" data-tab="set">⚙️ Settings</button>
- <button class="ghost" id="all" style="margin-left:auto">🔄 Reload everything</button>
-</div>
+<nav class="tabs" role="tablist">
+ <button class="tab on" data-tab="crypto">Luno crypto</button>
+ <button class="tab" data-tab="stock">Shares</button>
+ <button class="tab" data-tab="hold">My holdings</button>
+ <button class="tab" data-tab="set">Settings</button>
+</nav>
 <p id="status" role="status"></p>
 
 <section id="t-crypto">
  <div class="panel">
-  <div class="bar"><button id="scanC">Reload Luno data</button>
-   <label style="margin:0"><input type="checkbox" id="onlyPerf" checked> Show performing coins only</label></div>
-  <p class="note" id="cNote">Loading the list of every coin Luno offers in MYR, ranked by performance…</p>
-  <div class="scroll" style="max-height:560px"><table><thead><tr><th>#</th><th>Coin</th><th>7-day</th><th>Price</th><th>24h</th><th>7d</th><th>Market cap</th><th>Score</th><th>Risk</th><th>Signal</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div>
+  <div class="tool"><label><input type="checkbox" id="onlyPerf" checked>Performing coins only</label><button id="scanC" class="ghost sm">Reload Luno data</button></div>
+  <p class="note" id="cNote">Loading…</p>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Coin</th><th>7-day</th><th>Price</th><th>24h</th><th>7d</th><th>Market cap</th><th>Score</th><th>Risk</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div>
  </div>
  <div id="cCards"></div>
 </section>
 
 <section id="t-stock" hidden>
  <div class="panel">
-  <div class="bar"><button id="scanS">Reload shares data</button>
-   <label style="margin:0"><input type="checkbox" id="onlyFit" checked> Show suitable shares only</label></div>
-  <p class="note">Large, liquid US shares, refreshed automatically by GitHub. Each one is marked as suitable or not for your budget, risk rules and short-term style. The share list is set in scripts/fetch_data.py.</p>
-  <div class="scroll" style="max-height:560px"><table><thead><tr><th>#</th><th>Share</th><th>13-week</th><th>Price</th><th>5-day</th><th>P/E</th><th>ROE</th><th>Score</th><th>Risk</th><th>Fits me?</th><th></th></tr></thead><tbody id="sRows"></tbody></table></div>
+  <div class="tool"><label><input type="checkbox" id="onlyFit" checked>Suitable shares only</label>
+   <select id="mkt" aria-label="Market"><option value="all">All markets</option><option value="klse">Bursa Malaysia</option><option value="stock">US shares</option></select>
+   <button id="scanS" class="ghost sm">Reload shares data</button></div>
+  <p class="note" id="sNote">Loading…</p>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Share</th><th>Trend</th><th>Price</th><th>5-day</th><th>13-week</th><th>P/E</th><th>ROE</th><th>Score</th><th>Risk</th><th>Fits me?</th><th></th></tr></thead><tbody id="sRows"></tbody></table></div>
  </div>
  <div id="sCards"></div>
-</section>
-
-<section id="t-klse" hidden>
- <div class="panel">
-  <div class="bar"><button id="scanK">Reload Bursa data</button>
-   <label style="margin:0"><input type="checkbox" id="onlyFitK" checked> Show suitable shares only</label></div>
-  <p class="note" id="kNote">Updated automatically by GitHub. Press the button, or "Reload everything", to load Bursa prices, ratios and news in RM.</p>
-  <div class="scroll" style="max-height:560px"><table><thead><tr><th>#</th><th>Share</th><th>Trend</th><th>Price</th><th>5-day</th><th>13-week</th><th>P/E</th><th>ROE</th><th>Score</th><th>Risk</th><th>Fits me?</th><th></th></tr></thead><tbody id="kRows"></tbody></table></div>
- </div>
- <div id="kCards"></div>
 </section>
 
 <section id="t-hold" class="panel" hidden>
  <h2>My holdings (what I actually bought)</h2>
  <div class="grid">
-  <div><label for="hAsset">Asset</label><select id="hAsset"></select></div>
-  <div><label for="hQty">Quantity</label><input id="hQty" type="number" step="any" min="0"></div>
+  <div class="search"><label for="hQ">Find an asset</label><input id="hQ" placeholder="Type a name or symbol, e.g. BTC or Maybank" autocomplete="off"><div id="hRes" class="results" hidden></div></div>
+  <div><label for="hQty">Quantity (fractions allowed for crypto)</label><input id="hQty" type="number" step="any" min="0"></div>
   <div><label for="hBuy">Buy price (RM each)</label><input id="hBuy" type="number" step="any" min="0"></div>
   <button id="hAdd">Add holding</button>
  </div>
- <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Asset</th><th>Qty</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Stop</th><th>Target</th><th>Sell by</th><th>Action</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
- <p class="note">Press "Reload everything" to update prices and signals. Stop, target and sell-by are fixed when you add a holding.</p>
+ <p class="note" id="hSel">Pick an asset from the search results first.</p>
+ <div class="scroll"><table><thead><tr><th>Asset</th><th>Qty</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Stop</th><th>Target</th><th>Sell by</th><th>Action</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+ <p class="note">Stop, target and sell-by are fixed when you add a holding. Prices refresh when the data reloads.</p>
 </section>
 
 <section id="t-set" class="panel" hidden>
@@ -136,12 +144,16 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
   <div><label for="stop">Stop-loss % (shares)</label><input id="stop" type="number" step="0.5" min="0.5"></div>
   <div><label for="tp">Take-profit %</label><input id="tp" type="number" step="0.5" min="0.5"></div>
   <div><label for="days">Hold at most (days)</label><input id="days" type="number" min="1"></div>
-  <div><label for="fx">USD→MYR rate (auto-filled)</label><input id="fx" type="number" step="0.0001" min="0"></div>
-  </div>
- <p class="note">Crypto stop-loss is widened to 1.5x its daily volatility. Keep this file and your keys private. Score thresholds are in the CFG block of the script.</p>
+  <div><label for="fx">USD→MYR rate (from the data)</label><input id="fx" type="number" step="0.0001" min="0"></div>
+ </div>
+ <p class="note">Crypto stop-loss is widened to 1.5x its daily volatility. These settings are saved in your own browser only.</p>
 </section>
-<p class="note" style="text-align:center">Crypto data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> and <a href="https://www.luno.com" target="_blank" rel="noopener">Luno</a>. Shares data: Finnhub and Yahoo Finance (delayed). Your budget, settings and holdings stay in your own browser.</p>
 </main>
+
+<footer class="foot"><div class="wrap">
+ <p><b>Not financial advice.</b> This is a rule-based decision aid. Scores, expected profit and confidence are illustrations built from your own settings, not forecasts. Free data can be delayed or wrong. Short-term trading is risky and you can lose money.</p>
+ <p>Crypto data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> and <a href="https://www.luno.com" target="_blank" rel="noopener">Luno</a>. Shares data: Finnhub and Yahoo Finance (delayed). Your budget, settings and holdings stay in your own browser.</p>
+</div></footer>
 
 <script>
 // ===== EASY CHANGES =====
@@ -165,7 +177,7 @@ const hi=(v,g,b)=>v>=g?1:v<=b?0:.5, lo=(v,g,b)=>v<=g?1:v>=b?0:.5;
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9.\-]/g,"");
 const ds=(p,n)=>p.length<=n?p:Array.from({length:n},(_,i)=>p[Math.round(i*(p.length-1)/(n-1))]);
 
-let S={fh:"",cg:"",budget:5000,maxPct:25,maxLoss:2,stop:5,tp:8,days:14,fx:0,helper:"http://localhost:8765",codes:DEFAULT_CODES},A={},H=[],META={cNote:"",missing:[]},tab="crypto";
+let S={fh:"",cg:"",budget:5000,maxPct:25,maxLoss:2,stop:5,tp:8,days:14,fx:0,view:"both",helper:"http://localhost:8765",codes:DEFAULT_CODES},A={},H=[],META={cNote:"",missing:[]},tab="crypto";
 try{
   const old=JSON.parse(localStorage.getItem("S")||"{}");S.fh=old.fh||"";S.cg=old.cg||"";   // reuse keys from v1
   S={...S,...JSON.parse(localStorage.getItem("v2S")||"{}")};
@@ -299,7 +311,8 @@ async function scanShares(){
   if(!S.fx)throw new Error("Exchange rate missing. Type USD→MYR in Settings.");
   const held=new Set(H.map(h=>h.key));
   Object.keys(A).filter(k=>k.startsWith("stock:")&&!held.has(k)).forEach(k=>delete A[k]);
-  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
+  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);a.name=it.name||NAMES[it.sym]||"";addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
+  META.sNote="US shares: "+D.items.length+" loaded (Finnhub, USD converted to RM). Updated "+ago(D.ts)+".";
   save();render();
 }
 function klseCore(d){
@@ -341,12 +354,13 @@ async function reloadAll(){
   status(errs.length?errs.join("  |  "):"Loaded the latest data.",errs.length>0);
 }
 const run=async f=>{try{await f();status("Done. Updated "+new Date().toLocaleTimeString()+".")}catch(e){status(e.message,1)}};
-$("scanC").onclick=()=>run(scanCrypto);
-$("scanS").onclick=()=>run(scanShares);
-$("scanK").onclick=()=>run(scanBursa);
-$("all").onclick=reloadAll;
 
-// ----- suitability, plan -----
+// ================= display, plans and controls =================
+const NAMES={AAPL:"Apple",MSFT:"Microsoft",GOOGL:"Alphabet (Google)",AMZN:"Amazon",NVDA:"NVIDIA",META:"Meta Platforms",JPM:"JPMorgan Chase",V:"Visa",MA:"Mastercard",KO:"Coca-Cola",PEP:"PepsiCo",PG:"Procter & Gamble",JNJ:"Johnson & Johnson",UNH:"UnitedHealth",WMT:"Walmart",COST:"Costco",HD:"Home Depot",XOM:"Exxon Mobil",DIS:"Walt Disney",NFLX:"Netflix"};
+const isShare=a=>a.type!=="crypto";
+const viewOK=a=>S.view==="both"||(S.view==="crypto"?a.type==="crypto":isShare(a));
+const typeLabel=a=>({stock:"US share",crypto:"Crypto",klse:"Bursa share"}[a.type]);
+const mkt=a=>a.type==="klse"?"MY":a.type==="stock"?"US":"";
 const performing=a=>a.perf>=55&&(a.c7||0)>0&&a.action!=="AVOID";
 function fits(a){
   const r=[];
@@ -354,116 +368,158 @@ function fits(a){
   if(a.perf<50)r.push("Weak momentum");
   if(a.score<55)r.push("Weak overall");
   const unit=a.type==="klse"?a.price*100:a.price;
-  if(unit>S.budget*S.maxPct/100)r.push(a.type==="klse"?"1 lot (100 shares) costs more than your per-asset limit":"1 share costs more than your per-asset limit");
+  if(unit>S.budget*S.maxPct/100)r.push(a.type==="klse"?"1 lot (100 shares) is above your per-asset limit":"1 share is above your per-asset limit");
   return{ok:!r.length,why:r};
 }
-function plan(a,remaining){
+const units=x=>x>=1000?Math.round(x).toLocaleString("en"):x>=1?String(+x.toFixed(4)):String(+x.toPrecision(3));
+function plan(a,remaining,scale){
   const stopP=a.type==="crypto"?Math.max(S.stop,1.5*(a.vol||0)):S.stop,tpP=Math.max(S.tp,stopP*1.5);
   const f=clamp((a.score-50)/30,.2,1),rf=a.risk>=60?.5:a.risk>=35?.8:1;
-  let amt=Math.min(S.budget*S.maxPct/100*f*rf,S.budget*(S.maxLoss/100)/(stopP/100),remaining);
+  let amt=Math.min(S.budget*S.maxPct/100*f*rf,S.budget*(S.maxLoss/100)/(stopP/100),remaining)*(scale||1);
   amt=Math.max(0,Math.round(amt*100)/100);
   const pw=clamp(.4+(a.score-50)/200,.3,.6),best=amt*tpP/100,worst=-amt*stopP/100;
-  return{lots:a.type==="klse"?Math.floor(amt/(a.price*100)):null,amt,stopP,tpP,stop:a.price*(1-stopP/100),target:a.price*(1+tpP/100),sellBy:day(S.days),
+  return{lots:a.type==="klse"?Math.floor(amt/(a.price*100)):null,whole:Math.floor(amt/a.price),amt,stopP,tpP,stop:a.price*(1-stopP/100),target:a.price*(1+tpP/100),sellBy:day(S.days),
     tr:[[.4,1],[.3,.985],[.3,.97]].map(([p,m])=>({amt:amt*p,pr:a.price*m})),best,worst,exp:pw*best+(1-pw)*worst,pw};
 }
 function askText(a,p){
-  return `Please analyse this SHORT-TERM trade idea (holding up to ${S.days} days). All prices are in Malaysian Ringgit (RM). Be honest about uncertainty.\n\nAsset: ${a.sym} (${a.type}) at ${myr(a.price)}, 24h ${pc(a.c24)}${a.c7!=null?", 7d "+pc(a.c7):""}\n`+
+  return `Please analyse this SHORT-TERM trade idea (holding up to ${S.days} days). All prices are in Malaysian Ringgit (RM). Be honest about uncertainty.\n\nAsset: ${a.sym} ${a.name?"("+a.name+") ":""}[${typeLabel(a)}] at ${myr(a.price)}, 24h ${pc(a.c24)}${a.c7!=null?", 7d "+pc(a.c7):""}\n`+
   a.metrics.map(m=>`- ${m.label}: ${m.txt}`).join("\n")+`\n\nRecent headlines:\n`+(a.news.length?a.news.map(n=>`- ${n.t} (${n.s>0?"positive":n.s<0?"negative":"neutral"})`).join("\n"):"- none found")+
   `\n\nMy tool says: score ${a.score}/100, risk ${a.risk}/100 (${a.why.join("; ")||"no flags"}), confidence ${a.conf}%, signal ${a.action}.\nPlan: invest ${myr(p.amt)}, stop ${myr(p.stop)}, target ${myr(p.target)}.\n\nQuestions: 1) Main risks and what the news could mean for the next ${S.days} days? 2) Do you agree with the signal, amount, stop and target? 3) What would change your mind?`;
 }
-// ----- rendering -----
 const rl=r=>r<35?"Low":r<60?"Medium":"High";
-const scorePill=s=>`<span class="pill ${s>=65?"g":s>=50?"a":"r"}">${s}</span>`;
-const riskPill=r=>`<span class="pill ${r<35?"g":r<60?"a":"r"}">${rl(r)}</span>`;
-const sigBadge=a=>`<span class="badge ${a.action}">${a.action==="WATCH"?"WAIT":a.action}${a.deep?"":" *"}</span>`;
+const pill=(c,t,title)=>`<span class="pill ${c}"${title?` title="${esc(title)}"`:""}>${t}</span>`;
+const scorePill=s=>pill(s>=65?"g":s>=50?"a":"r",s);
+const riskPill=r=>pill(r<35?"g":r<60?"a":"r",rl(r));
+const SIGN={BUY:"BUY",WATCH:"WAIT",AVOID:"AVOID"};
+const SIGT={BUY:"Strong enough to buy under your rules",WATCH:"Wait: not strong enough to buy now",AVOID:"Avoid buying. If you already hold it, consider your stop-loss."};
+const sig=a=>`<span class="sig ${a.action}" title="${SIGT[a.action]}">${SIGN[a.action]}</span>`;
 const dot=s=>`<span class="dot ${s==null?"":"d"+String(s).replace(".","")}"></span>`;
-const ring=(v,label,inv)=>{const g=inv?v<35:v>=65,w=inv?v<60:v>=50;return`<div class="ringbox"><div class="ring" style="--p:${v};--c:${g?"var(--gain)":w?"var(--warn)":"var(--loss)"}"><b>${v}</b></div>${label}</div>`};
 function spark(a){const p=a.spark;if(!p||p.length<2)return"";const mn=Math.min(...p),mx=Math.max(...p),w=90,h=26;
   const pts=p.map((v,i)=>`${(i/(p.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join(" ");
-  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${p[p.length-1]>=p[0]?"#12a150":"#e0364b"}" stroke-width="2" points="${pts}"/></svg>`}
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${p[p.length-1]>=p[0]?"#16a34a":"#dc2626"}" stroke-width="1.8" points="${pts}"/></svg>`}
+
+function planHTML(a,p,note){
+  const cr=a.type==="crypto",u=(amt,pr)=>cr?` <small>(≈ ${units(amt/pr)} ${esc(a.sym)})</small>`:"";
+  let sz;
+  if(a.type==="klse")sz=`Bursa trades in lots of 100 shares: ${p.lots} lot(s) = ${myr(p.lots*a.price*100)}${p.lots<1?" (this amount is below one lot)":""}.`;
+  else if(a.type==="stock")sz=p.whole>=1?`About ${p.whole} whole share(s).`:"Less than one share: needs a broker that sells fractional shares.";
+  else sz="Crypto can be bought in small fractions, not whole coins. Check Luno's minimum order size.";
+  return(note?`<div class="note" style="margin-bottom:6px">${note}</div>`:"")+
+  `<div><span>Invest</span><b>${myr(p.amt)}${u(p.amt,a.price)}</b></div><div class="note">${sz}</div>`+
+  p.tr.map((t,i)=>`<div><span>Step ${i+1}: buy at ${myr(t.pr)}</span><span>${myr(t.amt)}${u(t.amt,t.pr)}</span></div>`).join("")+
+  `<div><span>Sell target (+${p.tpP.toFixed(1)}%)</span><b class="gain">${myr(p.target)}</b></div>
+   <div><span>Stop-loss (-${p.stopP.toFixed(1)}%)</span><b class="loss">${myr(p.stop)}</b></div>
+   <div><span>Sell by</span><b>${p.sellBy}</b></div>
+   <div><span>Best / expected / worst</span><span><span class="gain">${myr(p.best)}</span> / ${myr(p.exp)} / <span class="loss">${myr(p.worst)}</span></span></div>
+   <div class="note">Illustration only: assumes a ${(p.pw*100).toFixed(0)}% chance of hitting the target first.</div>`;
+}
+const tile=(l,v,t)=>`<div class="stat"><span>${l}</span><b>${t||Math.round(v)}</b><i style="--w:${clamp(Math.round(v),0,100)}%"></i></div>`;
 function card(a,p){
-  return`<article class="card ${a.action}" id="card-${a.id.replace(":","_")}">
-  <div class="head"><div><span class="sym">${esc(a.sym)}</span><span class="tag ${a.type}">${{stock:"Share",crypto:"Crypto",klse:"Bursa"}[a.type]}</span> <span class="note">${esc(a.name)}</span><br>
-   <b>${myr(a.price)}</b> <span class="${cls(a.c24)}">${a.c24==null?"":pc(a.c24)+" today"}</span> <span class="note">· source: ${esc(a.src)}</span></div>
-   <span class="badge ${a.action}">${a.action==="WATCH"?"WAIT / WATCH":a.action}</span></div>
-  <div class="rings">${ring(a.score,"Overall")}${ring(a.perf,"Performance")}${ring(a.fund,"Fundamentals")}${ring(a.newsScore,"News")}${ring(a.risk,"Risk: "+rl(a.risk),1)}${ring(a.conf,"Confidence")}</div>
+  const full=plan(a,1e12);let body;
+  if(a.action==="BUY")body=p.amt>0?planHTML(a,p,""):planHTML(a,full,"Your budget is already allocated to higher-ranked picks. This is the size you would use if you had room.");
+  else if(a.action==="WATCH")body=planHTML(a,p,"Signal is WAIT: not strong enough to buy now. If you still want to trade it, this is a reduced size (half).");
+  else body=`<div class="note">Signal is AVOID: its score or risk fails your rules, so no buy plan is shown. If you already hold it, keep your stop-loss in mind.</div>`;
+  return`<article class="card" id="card-${a.id.replace(":","_")}">
+  <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span><div class="note">${esc(a.name)}</div></div>
+   <div class="price"><b>${myr(a.price)}</b> <span class="${cls(a.c24)}">${a.c24==null?"":pc(a.c24)+" today"}</span><div class="note">Source: ${esc(a.src)}</div></div></div>
+  <div class="stats">${tile("Overall",a.score)}${tile("Performance",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div>
   <div class="cols">
    <div><h3>${a.type==="crypto"?"Crypto analysis":"Share analysis"}</h3><table class="mt">${a.metrics.map(m=>`<tr><td>${dot(m.score)}${m.label}</td><td>${m.txt}</td></tr>`).join("")}</table>
     <h3>Risk reasons</h3><div class="note">${a.why.length?a.why.map(esc).join("<br>"):"No major flags"}</div></div>
-   <div><h3>Trade plan (short term)</h3><div class="plan">
-    ${a.action==="BUY"?`<div><span>Invest</span><b>${myr(p.amt)}</b></div>${p.lots!=null?`<div class="note">Bursa lots of 100 shares: ${p.lots} lot(s) = ${myr(p.lots*a.price*100)}${p.lots<1?" (budget too small for one lot)":""}</div>`:""}
-    ${p.tr.map((t,i)=>`<div><span>Buy step ${i+1}</span><span>${myr(t.amt)} at ${myr(t.pr)}</span></div>`).join("")}
-    <div><span>Sell target (+${p.tpP.toFixed(1)}%)</span><b class="gain">${myr(p.target)}</b></div>
-    <div><span>Stop-loss (-${p.stopP.toFixed(1)}%)</span><b class="loss">${myr(p.stop)}</b></div>
-    <div><span>Sell by</span><b>${p.sellBy}</b></div>
-    <div><span>Best / expected / worst</span><span><span class="gain">${myr(p.best)}</span> / ${myr(p.exp)} / <span class="loss">${myr(p.worst)}</span></span></div>
-    <div class="note">Illustration only: assumes a ${(p.pw*100).toFixed(0)}% chance of hitting the target first.</div>`
-    :`<div>${a.action==="WATCH"?"Not strong enough to buy now. Re-check after news or price changes.":"Avoid for now: score or risk fails your rules."}</div>`}</div>
-    <h3>Recent news</h3><div class="news"><ul>${a.news.length?a.news.map((n,i)=>`<li>${n.s>0?"🟢":n.s<0?"🔴":"⚪"} ${a.links&&a.links[i]?`<a href="${esc(a.links[i])}" target="_blank" rel="noopener">${esc(n.t)}</a>`:esc(n.t)}</li>`).join(""):"<li class='note'>No recent headlines found.</li>"}</ul></div></div>
+   <div><h3>Trade plan (short term)</h3><div class="plan">${body}</div>
+    <h3>Recent news</h3><div class="news"><ul>${a.news.length?a.news.map((n,i)=>`<li><span class="nd ${n.s>0?"np":n.s<0?"nn":""}"></span>${a.links&&a.links[i]?`<a href="${esc(a.links[i])}" target="_blank" rel="noopener">${esc(n.t)}</a>`:esc(n.t)}</li>`).join(""):"<li class='note'>No recent headlines found.</li>"}</ul></div></div>
   </div>
-  <p class="note">Updated ${a.ts}.</p>
-  <button class="ghost" data-ask="${a.id}">Ask Claude: copy summary</button> <button class="ghost" data-del="${a.id}">Remove</button>
+  <p class="note">Updated ${a.ts}</p>
+  <button class="ghost sm" data-ask="${a.id}">Ask Claude: copy summary</button> <button class="ghost sm" data-del="${a.id}">Remove</button>
   <textarea id="ask-${a.id.replace(":","_")}" hidden readonly></textarea></article>`;
+}
+let hSel=null;
+function showTab(){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  ["crypto","stock","hold","set"].forEach(k=>$("t-"+k).hidden=k!==tab);
 }
 function render(){
   $("fxChip").textContent=S.fx?`USD→MYR: ${(+S.fx).toFixed(4)}`:"USD→MYR: not set";
-  const all=Object.values(A),invested=H.reduce((s,h)=>s+h.qty*h.buy,0);
-  let remaining=Math.max(0,S.budget-invested);const P={};
-  const deep=all.filter(a=>a.deep).sort((x,y)=>y.score-x.score);
-  deep.forEach(a=>{const p=plan(a,a.action==="BUY"?remaining:0);P[a.id]=p;if(a.action==="BUY")remaining-=p.amt});
-  const buys=deep.filter(a=>a.action==="BUY"&&P[a.id].amt>0);
-  $("picks").innerHTML=deep.length?(buys.length?`<div class="scroll"><table><thead><tr><th>Buy</th><th>Amount</th><th>Entry</th><th>Sell target</th><th>Stop</th><th>Sell by</th><th>Expected P/L</th><th>Confidence</th></tr></thead><tbody>`+
-   buys.map(a=>{const p=P[a.id];return`<tr><td><b>${esc(a.sym)}</b> <small>${{stock:"share",crypto:"crypto",klse:"Bursa"}[a.type]}</small></td><td>${myr(p.amt)}</td><td>${myr(a.price)}</td><td class="gain">${myr(p.target)}</td><td class="loss">${myr(p.stop)}</td><td>${p.sellBy}</td><td>${myr(p.exp)}</td><td>${a.conf}%</td></tr>`}).join("")+
-   `</tbody></table></div><p class="note">Budget left after these: ${myr(remaining)} of ${myr(S.budget)}. Amounts respect your per-asset and max-loss limits.</p>`
-   :`<b>No asset passes the buy rules right now.</b> <span class="note">Waiting is a valid decision. Check again after prices and news move.</span>`):"Press \"Reload everything\" to scan Luno and your shares.";
-  // crypto table
-  const onlyP=$("onlyPerf").checked,C=all.filter(a=>a.type==="crypto").sort((x,y)=>y.score-x.score),CV=onlyP?C.filter(performing):C;
-  $("cNote").innerHTML=esc(META.cNote||"Loading the list of every coin Luno offers in MYR, ranked by performance…")+(C.length?` Showing <b>${CV.length}</b> of ${C.length} coins${onlyP?" (untick the box to see all)":""}.`:"")+(META.missing.length?` No data for: ${META.missing.map(esc).join(", ")}.`:"")+" * = quick signal without news; press Analyse for the full picture.";
-  $("cRows").innerHTML=CV.map((a,i)=>`<tr class="${a.deep?"deep":""}"><td>${i+1}</td><td><b>${esc(a.sym)}</b><br><small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}</td><td class="${cls(a.c24)}">${pc(a.c24)}</td><td class="${cls(a.c7)}">${pc(a.c7)}</td><td>${big(a.mcap)}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td>${sigBadge(a)}</td><td><button class="sm" data-deep="${a.id}">Details</button></td></tr>`).join("")||`<tr><td colspan="11" class="note">Nothing to show yet.</td></tr>`;
-  // shares table
-  const onlyF=$("onlyFit").checked,Sh=all.filter(a=>a.type==="stock").sort((x,y)=>y.score-x.score),SV=onlyF?Sh.filter(a=>fits(a).ok):Sh;
-  $("sRows").innerHTML=SV.map((a,i)=>{const f=fits(a);return`<tr class="${a.deep?"deep":""}"><td>${i+1}</td><td><b>${esc(a.sym)}</b></td><td class="${cls(a.r13)}">${pc(a.r13)}</td><td>${myr(a.price)}<br><small>US$${a.usd.toFixed(2)}</small></td><td class="${cls(a.r5)}">${pc(a.r5)}</td><td>${a.pe!=null?a.pe.toFixed(1):"-"}</td><td>${a.roe!=null?a.roe.toFixed(0)+"%":"-"}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td>${f.ok?'<span class="pill g">✔ Suitable</span>':`<span class="pill gr" title="${esc(f.why.join("; "))}">${esc(f.why[0])}</span>`} ${sigBadge(a)}</td><td><button class="sm" data-deep="${a.id}">Details</button></td></tr>`}).join("")||`<tr><td colspan="11" class="note">${Sh.length?"No share fits your rules right now. Untick the box to see all.":"Press \"Scan shares for me\" (needs your Finnhub key)."}</td></tr>`;
-  const showCards=(ty,n)=>deep.filter(a=>a.type===ty).filter((a,i)=>i<n||OPEN.has(a.id)).map(a=>card(a,P[a.id])).join("");
-  $("cCards").innerHTML=showCards("crypto",8);
-  $("sCards").innerHTML=showCards("stock",6);
-  const onlyK=$("onlyFitK").checked,K=all.filter(a=>a.type==="klse").sort((x,y)=>y.score-x.score),KV=onlyK?K.filter(a=>fits(a).ok):K;
-  $("kNote").innerHTML=esc(META.kNote||"Updated automatically by GitHub. Press the button, or \"Reload everything\", to load Bursa prices, ratios and news in RM.")+(K.length?` Showing <b>${KV.length}</b> of ${K.length} shares${onlyK?" (untick the box to see all)":""}.`:"");
-  $("kRows").innerHTML=KV.map((a,i)=>{const f=fits(a);return`<tr><td>${i+1}</td><td><b>${esc(a.sym)}</b><br><small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}</td><td class="${cls(a.r5)}">${pc(a.r5)}</td><td class="${cls(a.r13)}">${pc(a.r13)}</td><td>${a.pe!=null?a.pe.toFixed(1):"-"}</td><td>${a.roe!=null?a.roe.toFixed(0)+"%":"-"}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td>${f.ok?'<span class="pill g">✔ Suitable</span>':`<span class="pill gr" title="${esc(f.why.join("; "))}">${esc(f.why[0])}</span>`} ${sigBadge(a)}</td><td><button class="sm" data-deep="${a.id}">Details</button></td></tr>`}).join("")||`<tr><td colspan="12" class="note">${K.length?"No Bursa share fits your rules right now. Untick the box to see all.":"Nothing loaded yet. Start the helper, then press Scan Bursa Malaysia."}</td></tr>`;
-  $("kCards").innerHTML=showCards("klse",8);
+  document.querySelectorAll("#viewSeg button").forEach(b=>b.classList.toggle("on",b.dataset.view===S.view));
+  const showC=S.view!=="stock",showS=S.view!=="crypto";
+  document.querySelectorAll(".tab").forEach(b=>{const t=b.dataset.tab;b.hidden=(t==="crypto"&&!showC)||(t==="stock"&&!showS)});
+  if((tab==="crypto"&&!showC)||(tab==="stock"&&!showS))tab=showC?"crypto":"stock";
+  showTab();
+  const vis=Object.values(A).filter(a=>a.deep&&viewOK(a)).sort((x,y)=>y.score-x.score);
+  let remaining=Math.max(0,S.budget-H.reduce((s,h)=>s+h.qty*h.buy,0));const P={};
+  vis.forEach(a=>{if(a.action==="BUY"){const p=plan(a,remaining);P[a.id]=p;remaining-=p.amt}else P[a.id]=plan(a,1e12,a.action==="WATCH"?.5:1)});
+  // decision
+  const buys=vis.filter(a=>a.action==="BUY"&&P[a.id].amt>0);
+  $("picks").className="";
+  $("picks").innerHTML=vis.length?(buys.length?`<div class="scroll"><table><thead><tr><th>Buy</th><th>Invest</th><th>Entry</th><th>Sell target</th><th>Stop</th><th>Sell by</th><th>Expected P/L</th><th>Confidence</th></tr></thead><tbody>`+
+    buys.map(a=>{const p=P[a.id];return`<tr><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)} · ${typeLabel(a)}</small></td><td>${myr(p.amt)}${a.type==="crypto"?`<br><small>≈ ${units(p.amt/a.price)} ${esc(a.sym)}</small>`:a.type==="klse"?`<br><small>${p.lots} lot(s) of 100</small>`:`<br><small>${p.whole>=1?p.whole+" share(s)":"under 1 share"}</small>`}</td><td>${myr(a.price)}</td><td class="gain">${myr(p.target)}</td><td class="loss">${myr(p.stop)}</td><td>${p.sellBy}</td><td>${myr(p.exp)}</td><td>${a.conf}%</td></tr>`}).join("")+
+    `</tbody></table></div><p class="note">Budget left after these: ${myr(remaining)} of ${myr(S.budget)}. Amounts respect your per-asset and max-loss limits.</p>`
+    :`<b>No asset passes the buy rules right now.</b> <span class="note">Waiting is a valid decision. Check again after prices and news move.</span>`):`<span class="note">Loading data…</span>`;
+  // crypto table: cards follow the same filtered ranking as the table
+  const C=vis.filter(a=>a.type==="crypto"),onlyP=$("onlyPerf").checked,CV=onlyP?C.filter(performing):C;
+  $("cNote").innerHTML=esc(META.cNote||"Loading the list of every coin Luno offers in MYR…")+(C.length?` Showing <b>${CV.length}</b> of ${C.length} coins${onlyP?" (untick the box to see all)":""}.`:"")+(META.missing&&META.missing.length?` No data for: ${META.missing.map(esc).join(", ")}.`:"");
+  $("cRows").innerHTML=CV.map((a,i)=>`<tr><td>${i+1}</td><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}</td><td class="${cls(a.c24)}">${pc(a.c24)}</td><td class="${cls(a.c7)}">${pc(a.c7)}</td><td>${big(a.mcap)}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td><button class="ghost sm" data-deep="${a.id}">Details</button></td></tr>`).join("")||`<tr><td colspan="10" class="note">${C.length?"No coin is performing right now. Untick the box to see all.":"Nothing loaded yet."}</td></tr>`;
+  $("cCards").innerHTML=CV.filter((a,i)=>i<8||OPEN.has(a.id)).map(a=>card(a,P[a.id])).join("");
+  // shares table (US + Bursa together)
+  const m=$("mkt").value,onlyF=$("onlyFit").checked;
+  const Sh=vis.filter(a=>isShare(a)&&(m==="all"||a.type===m)),SV=onlyF?Sh.filter(a=>fits(a).ok):Sh;
+  $("sNote").innerHTML=esc([META.sNote,META.kNote].filter(Boolean).join(" ")||"Loading shares…")+(Sh.length?` Showing <b>${SV.length}</b> of ${Sh.length} shares${onlyF?" (untick the box to see all)":""}.`:"");
+  $("sRows").innerHTML=SV.map((a,i)=>{const f=fits(a);return`<tr><td>${i+1}</td><td class="nm"><b>${esc(a.sym)}</b><span class="mk">${mkt(a)}</span>${sig(a)}<small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}${a.type==="stock"?`<br><small>US$${a.usd.toFixed(2)}</small>`:""}</td><td class="${cls(a.r5)}">${pc(a.r5)}</td><td class="${cls(a.r13)}">${pc(a.r13)}</td><td>${a.pe!=null?a.pe.toFixed(1):"-"}</td><td>${a.roe!=null?a.roe.toFixed(0)+"%":"-"}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td>${f.ok?pill("g","Suitable"):pill("gr",esc(f.why[0]),f.why.join("; "))}</td><td><button class="ghost sm" data-deep="${a.id}">Details</button></td></tr>`}).join("")||`<tr><td colspan="12" class="note">${Sh.length?"No share fits your rules right now. Untick the box to see all.":"Nothing loaded yet."}</td></tr>`;
+  $("sCards").innerHTML=SV.filter((a,i)=>i<8||OPEN.has(a.id)).map(a=>card(a,P[a.id])).join("");
   // holdings
-  const keep=$("hAsset").value;
-  $("hAsset").innerHTML=[...all].sort((x,y)=>x.sym<y.sym?-1:1).map(a=>`<option value="${a.id}">${esc(a.sym)} (${{stock:"share",crypto:"crypto",klse:"Bursa"}[a.type]})</option>`).join("");
-  if(keep)$("hAsset").value=keep;
-  $("hRows").innerHTML=H.length?H.map((h,i)=>{
+  const rows=H.map((h,i)=>({h,i})).filter(({h})=>{const a=A[h.key];return a?viewOK(a):true});
+  $("hRows").innerHTML=rows.length?rows.map(({h,i})=>{
     const a=A[h.key],now=a?a.price:h.buy,pl=(now-h.buy)*h.qty;let act="HOLD",c="";
-    if(!a){act="Refresh to track";c="warn"}
+    if(!a){act="Reload data to track";c="warn"}
     else if(now<=h.stop){act="SELL: stop-loss hit";c="loss"}
     else if(now>=h.target){act="SELL: target reached";c="gain"}
     else if(day(0)>=h.sellBy){act="SELL: time limit reached";c="warn"}
     else if(a.action==="AVOID"){act="Consider selling: signal turned negative";c="loss"}
     else if(now<=h.buy*.97&&a.action==="BUY"){act="BUY MORE: dip, signal still positive";c="gain"}
-    return`<tr><td>${esc(h.sym)}</td><td>${h.qty}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${pl>=0?"gain":"loss"}">${myr(pl)} (${((now/h.buy-1)*100).toFixed(1)}%)</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${c}"><b>${act}</b></td><td><button class="ghost" data-h="${i}">Sold / remove</button></td></tr>`}).join(""):`<tr><td colspan="10" class="note">No holdings yet.</td></tr>`;
+    return`<tr><td class="nm"><b>${esc(h.sym)}</b><small>${esc(a?a.name:"")}</small></td><td>${h.qty}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${pl>=0?"gain":"loss"}">${myr(pl)} (${((now/h.buy-1)*100).toFixed(1)}%)</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${c}"><b>${act}</b></td><td><button class="ghost sm" data-h="${i}">Sold / remove</button></td></tr>`}).join(""):`<tr><td colspan="10" class="note">No holdings yet.</td></tr>`;
 }
+// ----- holdings search -----
+function hSearch(){
+  const q=$("hQ").value.trim().toLowerCase(),box=$("hRes");
+  if(!q){box.hidden=true;return}
+  const m=Object.values(A).filter(viewOK).filter(a=>(a.sym+" "+(a.name||"")).toLowerCase().includes(q))
+    .sort((x,y)=>((y.sym.toLowerCase()===q)-(x.sym.toLowerCase()===q))||y.score-x.score).slice(0,8);
+  box.innerHTML=m.length?m.map(a=>`<button type="button" data-pick="${a.id}"><b>${esc(a.sym)}</b> ${esc(a.name||"")}<small>${typeLabel(a)} · ${myr(a.price)}</small></button>`).join(""):`<div class="note" style="padding:9px 12px">No match. Check the spelling or reload the data.</div>`;
+  box.hidden=false;
+}
+function pick(id){
+  const a=A[id];if(!a)return;hSel=id;
+  $("hQ").value=a.sym+(a.name?" · "+a.name:"");$("hBuy").value=+a.price.toFixed(a.price<1?6:2);$("hRes").hidden=true;
+  $("hSel").textContent=`Selected: ${a.sym} (${typeLabel(a)}), current price ${myr(a.price)}. Enter your quantity and the price you paid.`;
+}
+$("hQ").addEventListener("input",()=>{hSel=null;hSearch()});
+$("hQ").addEventListener("focus",hSearch);
+$("hQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const b=$("hRes").querySelector("[data-pick]");if(b)pick(b.dataset.pick)}});
+$("hAdd").onclick=()=>{
+  const a=A[hSel],qty=parseFloat($("hQty").value),buy=parseFloat($("hBuy").value);
+  if(!a||!(qty>0)||!(buy>0))return status("Search and pick an asset, then enter quantity and buy price.",1);
+  const p=plan(a,1e12);
+  H.push({key:hSel,sym:a.sym,qty,buy,stop:buy*(1-p.stopP/100),target:buy*(1+p.tpP/100),sellBy:day(S.days)});
+  save();render();$("hQty").value="";$("hQ").value="";hSel=null;$("hSel").textContent="Holding added. Pick another asset to add more.";status("Holding added.");
+};
+// ----- buttons -----
+$("scanC").onclick=()=>run(scanCrypto);
+$("scanS").onclick=()=>run(async()=>{let err;try{await scanShares()}catch(e){err=e}try{await scanBursa()}catch(e){err=err||e}if(err)throw err});
+$("all").onclick=reloadAll;
+$("onlyPerf").onchange=$("onlyFit").onchange=$("mkt").onchange=render;
 document.addEventListener("click",e=>{
+  if(!e.target.closest(".search"))$("hRes").hidden=true;
   const t=e.target.closest("button");if(!t)return;
-  if(t.dataset.tab){tab=t.dataset.tab;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===t));
-    ["crypto","stock","klse","hold","set"].forEach(k=>$("t-"+k).hidden=k!==tab)}
+  if(t.dataset.tab){tab=t.dataset.tab;showTab()}
+  if(t.dataset.view){S.view=t.dataset.view;save();render()}
   if(t.dataset.deep){OPEN.add(t.dataset.deep);render();const el=document.getElementById("card-"+t.dataset.deep.replace(":","_"));if(el)el.scrollIntoView({behavior:"smooth"})}
   if(t.dataset.del){delete A[t.dataset.del];save();render()}
   if(t.dataset.h){H.splice(+t.dataset.h,1);save();render()}
+  if(t.dataset.pick)pick(t.dataset.pick);
   if(t.dataset.ask){const a=A[t.dataset.ask],ta=$("ask-"+a.id.replace(":","_")),txt=askText(a,plan(a,1e12));
     ta.value=txt;ta.hidden=false;ta.select();
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>t.textContent="Copied! Paste it into Claude chat").catch(()=>{document.execCommand("copy");t.textContent="Select and copy the text below"})}
 });
-$("onlyPerf").onchange=$("onlyFit").onchange=$("onlyFitK").onchange=render;
-$("hAsset").addEventListener("change",()=>{const a=A[$("hAsset").value];if(a)$("hBuy").value=+a.price.toFixed(a.price<1?6:2)});
-$("hAdd").onclick=()=>{
-  const key=$("hAsset").value,a=A[key],qty=parseFloat($("hQty").value),buy=parseFloat($("hBuy").value);
-  if(!a||!(qty>0)||!(buy>0))return status("Pick an asset and enter quantity and buy price.",1);
-  const p=plan(a,1e12);
-  H.push({key,sym:a.sym,qty,buy,stop:buy*(1-p.stopP/100),target:buy*(1+p.tpP/100),sellBy:day(S.days)});
-  save();render();$("hQty").value="";status("Holding added.");
-};
 render();
 reloadAll();
 </script>
