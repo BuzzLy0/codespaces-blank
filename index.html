@@ -88,16 +88,17 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
 .results button:hover{background:var(--accent-soft);filter:none} .results small{margin-left:6px}
 .foot{color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);padding:18px 0 44px}
 .foot b{color:var(--ink)}
+.why{text-align:left!important;white-space:normal;min-width:260px}
+td.why{font-size:.84rem;color:var(--muted)}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
  <div><h1>Luno & Shares Analyser</h1><p>Short-term ideas in Malaysian Ringgit (RM)</p></div>
- <div><span class="chip" id="fxChip">USD→MYR: …</span></div>
 </div></header>
 <div class="bar2"><div class="wrap">
- <div class="seg" id="viewSeg" role="group" aria-label="What do you trade?">
-  <button data-view="both">Crypto + Shares</button><button data-view="crypto">Crypto only</button><button data-view="stock">Shares only</button>
+ <div class="seg" id="viewSeg" role="group" aria-label="Choose what you trade">
+  <button data-view="crypto">Crypto</button><button data-view="stock">Shares</button>
  </div>
  <button id="all" class="ghost">Reload all data</button>
 </div></div>
@@ -128,13 +129,15 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
    <select id="mkt" aria-label="Market"><option value="all">All markets</option><option value="klse">Bursa Malaysia</option><option value="stock">US shares</option></select>
    <button id="scanS" class="ghost sm">Reload shares data</button></div>
   <p class="note" id="sNote">Loading…</p>
-  <div class="scroll"><table><thead><tr><th>#</th><th>Share</th><th>Trend</th><th>Price</th><th>5-day</th><th>13-week</th><th>P/E</th><th>ROE</th><th>Score</th><th>Risk</th><th>Fits me?</th><th></th></tr></thead><tbody id="sRows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Share</th><th>7-wk trend</th><th>Price</th><th>5-day</th><th>13-week</th><th>P/E</th><th>ROE</th><th>Score</th><th>Risk</th><th>Fits me?</th><th></th></tr></thead><tbody id="sRows"></tbody></table></div>
  </div>
  <div id="sCards"></div>
 </section>
 
 <section id="t-hold" class="panel" hidden>
  <h2>My holdings (what I actually bought)</h2>
+ <div class="stats" id="hSum"></div>
+ <p class="note" id="hProf"></p>
  <div class="grid">
   <div class="search"><label for="hQ">Find an asset</label><input id="hQ" placeholder="Type a name or symbol, e.g. BTC or Maybank" autocomplete="off"><div id="hRes" class="results" hidden></div></div>
   <div><label for="hQty">Quantity</label><input id="hQty" type="number" step="any" min="0"></div>
@@ -155,23 +158,28 @@ textarea{height:130px;font-size:.8rem;margin-top:8px}
 </section>
 
 <section id="t-set" class="panel" hidden>
- <h2>Settings</h2>
+ <h2>Investor profile</h2>
+ <div class="seg" id="profSeg" role="group" aria-label="Investor profile"><button data-prof="low">Low risk</button><button data-prof="medium">Medium risk</button><button data-prof="high">High risk</button></div>
+ <p class="note" id="profNote" style="margin-top:8px"></p>
+ <h3>Your money and limits</h3>
  <div class="grid">
-  <div><label for="budget">Total budget (RM)</label><input id="budget" type="number" min="0"></div>
-  <div><label for="maxPct">Max % of budget per asset</label><input id="maxPct" type="number" min="1" max="100"></div>
-  <div><label for="maxLoss">Max loss per trade (% of budget)</label><input id="maxLoss" type="number" step="0.1" min="0.1"></div>
-  <div><label for="stop">Stop-loss % (shares)</label><input id="stop" type="number" step="0.5" min="0.5"></div>
-  <div><label for="tp">Take-profit %</label><input id="tp" type="number" step="0.5" min="0.5"></div>
+  <div><label for="budget">Total budget (RM): the money you are willing to trade with</label><input id="budget" type="number" min="0"></div>
+  <div><label for="maxPct">Max % of your budget in one asset</label><input id="maxPct" type="number" min="1" max="100"></div>
+  <div><label for="maxLoss">Max loss per trade (% of your budget)</label><input id="maxLoss" type="number" step="0.1" min="0.1"></div>
+  <div><label for="stop">Stop-loss %: sell if the price falls this far</label><input id="stop" type="number" step="0.5" min="0.5"></div>
+  <div><label for="tp">Take-profit %: sell when the price rises this far</label><input id="tp" type="number" step="0.5" min="0.5"></div>
   <div><label for="days">Hold at most (days)</label><input id="days" type="number" min="1"></div>
-  <div><label for="fx">USD→MYR rate (from the data)</label><input id="fx" type="number" step="0.0001" min="0"></div>
  </div>
- <p class="note">Crypto stop-loss is widened to 1.5x its daily volatility. These settings are saved in your own browser only.</p>
+ <h3>Exchange rate</h3>
+ <div class="grid"><div><label for="fx">USD→MYR rate (automatic)</label><input id="fx" readonly></div></div>
+ <p class="note" id="fxNote"></p>
+ <p class="note">Crypto stop-loss is widened to 1.5x its daily volatility. The profile numbers are common starting points, not advice. These settings are saved in your own browser only.</p>
 </section>
 </main>
 
 <footer class="foot"><div class="wrap">
  <p><b>Not financial advice.</b> This is a rule-based decision aid. Scores, expected profit and confidence are illustrations built from your own settings, not forecasts. Free data can be delayed or wrong. Short-term trading is risky and you can lose money.</p>
- <p>Crypto data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> and <a href="https://www.luno.com" target="_blank" rel="noopener">Luno</a>. Shares data: Finnhub and Yahoo Finance (delayed). Your budget, settings and holdings stay in your own browser.</p>
+ <p>Crypto data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> and <a href="https://www.luno.com" target="_blank" rel="noopener">Luno</a>. Shares data: Finnhub and Yahoo Finance (delayed). Exchange rate: Bank Negara Malaysia and other public reference sources. Your budget, settings and holdings stay in your own browser.</p>
 </div></footer>
 
 <script>
@@ -196,16 +204,17 @@ const hi=(v,g,b)=>v>=g?1:v<=b?0:.5, lo=(v,g,b)=>v<=g?1:v>=b?0:.5;
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9.\-]/g,"");
 const ds=(p,n)=>p.length<=n?p:Array.from({length:n},(_,i)=>p[Math.round(i*(p.length-1)/(n-1))]);
 
-let S={fh:"",cg:"",budget:5000,maxPct:25,maxLoss:2,stop:5,tp:8,days:14,fx:0,view:"both",helper:"http://localhost:8765",codes:DEFAULT_CODES},A={},H=[],META={cNote:"",missing:[]},tab="crypto";
+let S={fh:"",cg:"",budget:5000,maxPct:25,maxLoss:2,stop:5,tp:8,days:14,fx:0,view:"crypto",profile:"",helper:"http://localhost:8765",codes:DEFAULT_CODES},A={},H=[],META={cNote:"",missing:[]},tab="crypto";
 try{
   const old=JSON.parse(localStorage.getItem("S")||"{}");S.fh=old.fh||"";S.cg=old.cg||"";   // reuse keys from v1
   S={...S,...JSON.parse(localStorage.getItem("v2S")||"{}")};
   A=JSON.parse(localStorage.getItem("v2A")||"{}");H=JSON.parse(localStorage.getItem("v2H")||"[]");META={...META,...JSON.parse(localStorage.getItem("v2M")||"{}")};
 }catch(e){}
 const save=()=>{try{localStorage.setItem("v2S",JSON.stringify(S));localStorage.setItem("v2A",JSON.stringify(A));localStorage.setItem("v2H",JSON.stringify(H));localStorage.setItem("v2M",JSON.stringify(META))}catch(e){}};
-["budget","maxPct","maxLoss","stop","tp","days","fx"].forEach(k=>{
+if(S.view!=="stock")S.view="crypto";
+["budget","maxPct","maxLoss","stop","tp","days"].forEach(k=>{
   $(k).value=S[k]||"";
-  $(k).addEventListener("input",e=>{S[k]=e.target.type==="number"?(parseFloat(e.target.value)||0):e.target.value.trim();save();render()});
+  $(k).addEventListener("input",e=>{S[k]=parseFloat(e.target.value)||0;if(k!=="budget")S.profile="custom";save();render()});
 });
 
 async function j(url,opt){
@@ -303,7 +312,7 @@ async function loadData(name){
   let D=null,err="";
   for(const u of urls){try{const r=await fetch(u+"?t="+Date.now(),{cache:"no-store"});if(r.ok){D=await r.json();break}err="HTTP "+r.status}catch(e){err=e.message}}
   if(!D)throw new Error("Could not load "+name+" data ("+err+"). Open this page from its GitHub link, not by double-clicking the file.");
-  if(D.fx){S.fx=D.fx;$("fx").value=(+D.fx).toFixed(4);save()}
+  if(D.fx){S.fx=D.fx;S.fxNote=D.fxSource?(D.fxSource+(D.fxDate?" · "+D.fxDate:"")):"";save()}
   return D;
 }
 const noData=n=>new Error("No "+n+" data yet. In GitHub, open Actions > Update data > Run workflow, wait a few minutes, then reload.");
@@ -330,7 +339,7 @@ async function scanShares(){
   if(!S.fx)throw new Error("Exchange rate missing. Type USD→MYR in Settings.");
   const held=new Set(H.map(h=>h.key));
   Object.keys(A).filter(k=>k.startsWith("stock:")&&!held.has(k)).forEach(k=>delete A[k]);
-  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);a.name=it.name||NAMES[it.sym]||"";addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
+  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);a.name=it.name||NAMES[it.sym]||"";a.spark=ds(it.spark||[],36);addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
   META.sNote="US shares: "+D.items.length+" loaded (Finnhub, USD converted to RM). Updated "+ago(D.ts)+".";
   save();render();
 }
@@ -377,7 +386,22 @@ const run=async f=>{try{await f();status("Done. Updated "+new Date().toLocaleTim
 // ================= display, plans and controls =================
 const NAMES={AAPL:"Apple",MSFT:"Microsoft",GOOGL:"Alphabet (Google)",AMZN:"Amazon",NVDA:"NVIDIA",META:"Meta Platforms",JPM:"JPMorgan Chase",V:"Visa",MA:"Mastercard",KO:"Coca-Cola",PEP:"PepsiCo",PG:"Procter & Gamble",JNJ:"Johnson & Johnson",UNH:"UnitedHealth",WMT:"Walmart",COST:"Costco",HD:"Home Depot",XOM:"Exxon Mobil",DIS:"Walt Disney",NFLX:"Netflix"};
 const isShare=a=>a.type!=="crypto";
-const viewOK=a=>S.view==="both"||(S.view==="crypto"?a.type==="crypto":isShare(a));
+const viewOK=a=>S.view==="crypto"?a.type==="crypto":isShare(a);
+const PROFILES={
+ low:{name:"Low risk",maxPct:10,maxLoss:.5,stop:3,tp:5,days:14,desc:"You want to protect your money first. Small positions, tight stop-losses and modest profit targets. Slower and steadier."},
+ medium:{name:"Medium risk",maxPct:20,maxLoss:1,stop:5,tp:8,days:14,desc:"A balance between protecting your money and growing it. Moderate position sizes, with stop-losses and targets that give the price some room to move."},
+ high:{name:"High risk",maxPct:30,maxLoss:2,stop:8,tp:15,days:14,desc:"You accept bigger swings for the chance of bigger gains. Larger positions and wider stop-losses. You can lose money faster."}
+};
+function holdAction(h,a){
+  if(!a)return{act:"NO DATA",c:"warn",why:"Reload the data to track this holding."};
+  const now=a.price;
+  if(now<=h.stop)return{act:"SELL",c:"loss",why:`The price is at or below your stop-loss (${myr(h.stop)}). Selling limits the loss.`};
+  if(now>=h.target)return{act:"SELL",c:"gain",why:`The price reached your target (${myr(h.target)}). Consider taking the profit.`};
+  if(day(0)>=h.sellBy)return{act:"SELL",c:"warn",why:`Your sell-by date (${h.sellBy}) has arrived. Short-term trades should not be held on hope.`};
+  if(a.action==="AVOID")return{act:"CONSIDER SELLING",c:"loss",why:"The signal turned negative: the score or risk now fails your rules."};
+  if(now<=h.buy*.97&&a.action==="BUY")return{act:"BUY MORE",c:"gain",why:"The price dipped below what you paid while the signal is still positive."};
+  return{act:"HOLD",c:"",why:`No stop-loss, target or sell-by date reached. The signal is ${SIGN[a.action]}.`};
+}
 const typeLabel=a=>({stock:"US share",crypto:"Crypto",klse:"Bursa share"}[a.type]);
 const mkt=a=>a.type==="klse"?"MY":a.type==="stock"?"US":"";
 const performing=a=>a.perf>=55&&(a.c7||0)>0&&a.action!=="AVOID";
@@ -521,7 +545,7 @@ function card(a,p){
   else if(a.action==="WATCH")body=planHTML(a,p,"Signal is WAIT: not strong enough to buy now. If you still want to trade it, this is a reduced size (half).");
   else body=`<div class="note">Signal is AVOID: its score or risk fails your rules, so no buy plan is shown. If you already hold it, keep your stop-loss in mind.</div>`;
   return`<article class="card" id="card-${a.id.replace(":","_")}">
-  <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span><div class="nmx">${esc(a.name)}</div></div>
+  <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span>${H.some(h=>h.key===a.id)?'<span class="mk">You hold this</span>':""}<div class="nmx">${esc(a.name)}</div></div>
    <div class="price"><b>${myr(a.price)}</b> <span class="${cls(a.c24)}">${a.c24==null?"":pc(a.c24)+" today"}</span><div class="note">Source: ${esc(a.src)}</div></div></div>
   <div class="stats">${tile("Overall",a.score)}${tile("Performance",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div><div class="ex" hidden></div>
   <div class="cols">
@@ -540,22 +564,41 @@ function showTab(){
   ["crypto","stock","hold","set"].forEach(k=>$("t-"+k).hidden=k!==tab);
 }
 function render(){
-  $("fxChip").textContent=S.fx?`USD→MYR: ${(+S.fx).toFixed(4)}`:"USD→MYR: not set";
+  $("fx").value=S.fx?(+S.fx).toFixed(4):"";
+  $("fxNote").textContent=S.fx?`Source: ${S.fxNote||"public reference rates"}. Used to turn US share prices into RM. Your broker's own rate will differ a little because of its spread.`:"The exchange rate has not loaded yet. Reload the data.";
+  document.querySelectorAll("#profSeg button").forEach(b=>b.classList.toggle("on",b.dataset.prof===S.profile));
+  const pf=PROFILES[S.profile];
+  $("profNote").textContent=pf?`${pf.name}: ${pf.desc} Suggested: up to ${pf.maxPct}% of your budget in one asset, risk at most ${pf.maxLoss}% of your budget per trade, stop-loss ${pf.stop}%, take-profit ${pf.tp}%.`:S.profile==="custom"?"Custom: you changed the numbers yourself. Pick a profile above to go back to suggested values.":"Pick a profile to fill in suggested limits. You can still change the numbers below.";
   document.querySelectorAll("#viewSeg button").forEach(b=>b.classList.toggle("on",b.dataset.view===S.view));
-  const showC=S.view!=="stock",showS=S.view!=="crypto";
+  const showC=S.view==="crypto",showS=!showC;
   document.querySelectorAll(".tab").forEach(b=>{const t=b.dataset.tab;b.hidden=(t==="crypto"&&!showC)||(t==="stock"&&!showS)});
   if((tab==="crypto"&&!showC)||(tab==="stock"&&!showS))tab=showC?"crypto":"stock";
   showTab();
   const vis=Object.values(A).filter(a=>a.deep&&viewOK(a)).sort((x,y)=>y.score-x.score);
-  let remaining=Math.max(0,S.budget-H.reduce((s,h)=>s+h.qty*h.buy,0));const P={};
-  vis.forEach(a=>{if(a.action==="BUY"){const p=plan(a,remaining);P[a.id]=p;remaining-=p.amt}else P[a.id]=plan(a,1e12,a.action==="WATCH"?.5:1)});
-  // decision
-  const buys=vis.filter(a=>a.action==="BUY"&&P[a.id].amt>0);
+  const spent=H.reduce((s,h)=>s+h.qty*h.buy,0),heldKeys=new Set(H.map(h=>h.key));
+  let remaining=Math.max(0,S.budget-spent);const P={};
+  vis.forEach(a=>{if(a.action==="BUY"&&!heldKeys.has(a.id)){const p=plan(a,remaining);P[a.id]=p;remaining-=p.amt}else P[a.id]=plan(a,1e12,a.action==="WATCH"?.5:1)});
+  // decision: first what to do with what you hold, then new ideas for the budget left
+  const kind=S.view==="crypto"?"crypto":"shares";
+  const mine=H.map((h,i)=>({h,i,a:A[h.key]})).filter(x=>(S.view==="crypto")===x.h.key.startsWith("crypto:"));
+  const decRows=mine.map(({h,a})=>{
+    const r=holdAction(h,a);let why=esc(r.why);
+    if(a&&r.act==="BUY MORE"){
+      const cost=H.filter(x=>x.key===h.key).reduce((s,x)=>s+x.qty*x.buy,0),room=Math.max(0,S.budget*S.maxPct/100-cost),add=Math.min(room,Math.max(0,S.budget-spent),plan(a,1e12).amt/2);
+      why+=add>0?` Suggested: add up to ${myr(add)}${a.type==="crypto"?` (≈ ${units(add/a.price)} ${esc(a.sym)})`:""}.`:" Your per-asset or budget limit is already reached, so do not add more.";
+    }
+    const pl=a?(a.price-h.buy)*h.qty:0;
+    return`<tr><td class="nm"><b>${esc(h.sym)}</b>${a?sig(a):""}<small>${esc(a?a.name:"")}</small></td><td>${myr(h.buy)}</td><td>${a?myr(a.price):"-"}</td><td class="${cls(pl)}">${a?myr(pl)+" ("+pc((a.price/h.buy-1)*100)+")":"-"}</td><td class="${r.c}"><b>${r.act}</b></td><td class="why">${why}</td></tr>`}).join("");
+  const ideaRow=a=>{const p=P[a.id];return`<tr><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)} · ${typeLabel(a)}</small></td><td>${myr(p.amt)}${a.type==="crypto"?`<br><small>≈ ${units(p.amt/a.price)} ${esc(a.sym)}</small>`:a.type==="klse"?`<br><small>${p.lots} lot(s) of 100</small>`:`<br><small>${p.whole>=1?p.whole+" share(s)":"under 1 share"}</small>`}</td><td>${myr(a.price)}</td><td class="gain">${myr(p.target)}</td><td class="loss">${myr(p.stop)}</td><td>${p.sellBy}</td><td>${myr(p.exp)}</td><td>${a.conf}%</td></tr>`};
+  const buys=vis.filter(a=>a.action==="BUY"&&!heldKeys.has(a.id)&&P[a.id].amt>0);
   $("picks").className="";
-  $("picks").innerHTML=vis.length?(buys.length?`<div class="scroll"><table><thead><tr><th>Buy</th><th>Invest</th><th>Entry</th><th>Sell target</th><th>Stop</th><th>Sell by</th><th>Expected P/L</th><th>Confidence</th></tr></thead><tbody>`+
-    buys.map(a=>{const p=P[a.id];return`<tr><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)} · ${typeLabel(a)}</small></td><td>${myr(p.amt)}${a.type==="crypto"?`<br><small>≈ ${units(p.amt/a.price)} ${esc(a.sym)}</small>`:a.type==="klse"?`<br><small>${p.lots} lot(s) of 100</small>`:`<br><small>${p.whole>=1?p.whole+" share(s)":"under 1 share"}</small>`}</td><td>${myr(a.price)}</td><td class="gain">${myr(p.target)}</td><td class="loss">${myr(p.stop)}</td><td>${p.sellBy}</td><td>${myr(p.exp)}</td><td>${a.conf}%</td></tr>`}).join("")+
-    `</tbody></table></div><p class="note">Budget left after these: ${myr(remaining)} of ${myr(S.budget)}. Amounts respect your per-asset and max-loss limits.</p>`
-    :`<b>No asset passes the buy rules right now.</b> <span class="note">Waiting is a valid decision. Check again after prices and news move.</span>`):`<span class="note">Loading data…</span>`;
+  $("picks").innerHTML=`<p class="note">Budget ${myr(S.budget)} · invested ${myr(spent)} · left ${myr(Math.max(0,S.budget-spent))}</p>`+
+    `<h3>What to do with your ${kind}</h3>`+
+    (mine.length?`<div class="scroll"><table><thead><tr><th>Asset</th><th>Bought</th><th>Now</th><th>Profit / loss</th><th>Today</th><th class="why">Why</th></tr></thead><tbody>${decRows}</tbody></table></div>`
+      :`<p class="note">You don't hold any ${kind} yet. Add what you buy in <b>My holdings</b> and today's actions will appear here.</p>`)+
+    `<h3>New ideas for your remaining budget</h3>`+
+    (vis.length?(buys.length?`<div class="scroll"><table><thead><tr><th>Buy</th><th>Invest</th><th>Entry</th><th>Sell target</th><th>Stop</th><th>Sell by</th><th>Expected P/L</th><th>Confidence</th></tr></thead><tbody>${buys.map(ideaRow).join("")}</tbody></table></div><p class="note">Budget left after these: ${myr(remaining)}. Amounts respect your per-asset and max-loss limits.</p>`
+      :`<p class="note">No ${kind} pass the buy rules right now, or your budget is used up. Waiting is a valid decision.</p>`):`<p class="note">Loading data…</p>`);
   // crypto table: cards follow the same filtered ranking as the table
   const C=vis.filter(a=>a.type==="crypto"),onlyP=$("onlyPerf").checked,CV=onlyP?C.filter(performing):C;
   $("cNote").innerHTML=esc(META.cNote||"Loading the list of every coin Luno offers in MYR…")+(C.length?` Showing <b>${CV.length}</b> of ${C.length} coins${onlyP?" (untick the box to see all)":""}.`:"")+(META.missing&&META.missing.length?` No data for: ${META.missing.map(esc).join(", ")}.`:"");
@@ -567,17 +610,14 @@ function render(){
   $("sNote").innerHTML=esc([META.sNote,META.kNote].filter(Boolean).join(" ")||"Loading shares…")+(Sh.length?` Showing <b>${SV.length}</b> of ${Sh.length} shares${onlyF?" (untick the box to see all)":""}.`:"");
   $("sRows").innerHTML=SV.map((a,i)=>{const f=fits(a);return`<tr><td>${i+1}</td><td class="nm"><b>${esc(a.sym)}</b><span class="mk">${mkt(a)}</span>${sig(a)}<small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}${a.type==="stock"?`<br><small>US$${a.usd.toFixed(2)}</small>`:""}</td><td class="${cls(a.r5)}">${pc(a.r5)}</td><td class="${cls(a.r13)}">${pc(a.r13)}</td><td>${a.pe!=null?a.pe.toFixed(1):"-"}</td><td>${a.roe!=null?a.roe.toFixed(0)+"%":"-"}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td>${f.ok?pill("g","Suitable"):pill("gr",esc(f.why[0]),f.why.join("; "))}</td><td><button class="ghost sm" data-deep="${a.id}">Details</button></td></tr>`}).join("")||`<tr><td colspan="12" class="note">${Sh.length?"No share fits your rules right now. Untick the box to see all.":"Nothing loaded yet."}</td></tr>`;
   $("sCards").innerHTML=SV.filter((a,i)=>i<8||OPEN.has(a.id)).map(a=>card(a,P[a.id])).join("");
-  // holdings
-  const rows=H.map((h,i)=>({h,i})).filter(({h})=>{const a=A[h.key];return a?viewOK(a):true});
-  $("hRows").innerHTML=rows.length?rows.map(({h,i})=>{
-    const a=A[h.key],now=a?a.price:h.buy,pl=(now-h.buy)*h.qty;let act="HOLD",c="";
-    if(!a){act="Reload data to track";c="warn"}
-    else if(now<=h.stop){act="SELL: stop-loss hit";c="loss"}
-    else if(now>=h.target){act="SELL: target reached";c="gain"}
-    else if(day(0)>=h.sellBy){act="SELL: time limit reached";c="warn"}
-    else if(a.action==="AVOID"){act="Consider selling: signal turned negative";c="loss"}
-    else if(now<=h.buy*.97&&a.action==="BUY"){act="BUY MORE: dip, signal still positive";c="gain"}
-    return`<tr><td class="nm"><b>${esc(h.sym)}</b><small>${esc(a?a.name:"")}</small></td><td>${h.qty}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${pl>=0?"gain":"loss"}">${myr(pl)} (${((now/h.buy-1)*100).toFixed(1)}%)</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${c}"><b>${act}</b></td><td><button class="ghost sm" data-h="${i}">Sold / remove</button></td></tr>`}).join(""):`<tr><td colspan="10" class="note">No holdings yet.</td></tr>`;
+  // holdings: totals, profile and table
+  const cost=mine.reduce((t,{h})=>t+h.qty*h.buy,0),value=mine.reduce((t,{h,a})=>t+h.qty*(a?a.price:h.buy),0),plAll=value-cost;
+  $("hSum").innerHTML=`<div class="stat"><span>Total invested</span><b>${myr(cost)}</b></div><div class="stat"><span>Current value</span><b>${myr(value)}</b></div><div class="stat"><span>Profit / loss</span><b class="${cls(plAll)}">${myr(plAll)}${cost?` (${pc(plAll/cost*100)})`:""}</b></div><div class="stat"><span>Budget left</span><b>${myr(Math.max(0,S.budget-spent))}</b></div>`;
+  $("hProf").innerHTML=`Showing your ${kind} holdings (change this with the switch at the top). Investor profile: <b>${pf?pf.name:S.profile==="custom"?"Custom":"not chosen"}</b>`+(pf||S.profile==="custom"?` · max ${S.maxPct}% per asset · max loss per trade ${S.maxLoss}% · stop-loss ${S.stop}% · take-profit ${S.tp}%`:"")+` <button class="ghost sm" data-tab="set">Change</button>`;
+  $("hRows").innerHTML=mine.length?mine.map(({h,i,a})=>{
+    const r=holdAction(h,a),now=a?a.price:h.buy,pl2=(now-h.buy)*h.qty;
+    return`<tr><td class="nm"><b>${esc(h.sym)}</b><small>${esc(a?a.name:"")}</small></td><td>${h.qty}</td><td>${myr(h.buy)}</td><td>${myr(now)}</td><td class="${cls(pl2)}">${myr(pl2)} (${pc((now/h.buy-1)*100)})</td><td>${myr(h.stop)}</td><td>${myr(h.target)}</td><td>${h.sellBy}</td><td class="${r.c}" title="${esc(r.why)}"><b>${r.act}</b></td><td><button class="ghost sm" data-h="${i}">Sold / remove</button></td></tr>`}).join("")
+    :`<tr><td colspan="10" class="note">No ${kind} holdings yet.</td></tr>`;
 }
 // ----- holdings search -----
 function hSearch(){
@@ -605,7 +645,7 @@ $("hAdd").onclick=()=>{
 };
 // ----- backup and restore -----
 const BKS=["budget","maxPct","maxLoss","stop","tp","days"];
-const bkData=()=>JSON.stringify({app:"luno-analyser",v:1,saved:new Date().toISOString(),settings:{budget:S.budget,maxPct:S.maxPct,maxLoss:S.maxLoss,stop:S.stop,tp:S.tp,days:S.days,view:S.view},holdings:H},null,1);
+const bkData=()=>JSON.stringify({app:"luno-analyser",v:1,saved:new Date().toISOString(),settings:{budget:S.budget,maxPct:S.maxPct,maxLoss:S.maxLoss,stop:S.stop,tp:S.tp,days:S.days,view:S.view,profile:S.profile},holdings:H},null,1);
 function bkMsg(t,bad){const m=$("bkMsg");m.textContent=t;m.style.color=bad?"var(--loss)":"var(--muted)"}
 $("bkExport").onclick=async()=>{
   const t=bkData();$("bkText").value=t;$("bkText").select();
@@ -629,7 +669,8 @@ function bkParse(){
     .map(h=>({key:h.key,sym:String(h.sym||h.key.split(":")[1]).slice(0,15),qty:h.qty,buy:h.buy,stop:h.stop,target:h.target,sellBy:h.sellBy}));
   const st=d.settings||{},s={};
   BKS.forEach(k=>{if(n(st[k])&&st[k]>0)s[k]=st[k]});
-  if(["both","crypto","stock"].includes(st.view))s.view=st.view;
+  if(["crypto","stock"].includes(st.view))s.view=st.view;
+  if(["low","medium","high","custom"].includes(st.profile))s.profile=st.profile;
   return{hs,s,skipped:d.holdings.length-hs.length};
 }
 function bkImport(replace){
@@ -655,7 +696,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.tab){tab=t.dataset.tab;showTab()}
   if(t.dataset.ex){const r=t.closest("tr").nextElementSibling;r.hidden=!r.hidden;t.setAttribute("aria-expanded",String(!r.hidden))}
   if(t.dataset.tile){const box=t.closest(".stats").nextElementSibling,k=t.dataset.tile;if(!box.hidden&&box.dataset.k===k)box.hidden=true;else{box.textContent=TILEX[k];box.dataset.k=k;box.hidden=false}}
-  if(t.dataset.view){S.view=t.dataset.view;save();render()}
+  if(t.dataset.view){S.view=t.dataset.view;if(tab==="crypto"||tab==="stock")tab=S.view==="crypto"?"crypto":"stock";save();render()}
+  if(t.dataset.prof){const pp=PROFILES[t.dataset.prof];Object.assign(S,{maxPct:pp.maxPct,maxLoss:pp.maxLoss,stop:pp.stop,tp:pp.tp,days:pp.days,profile:t.dataset.prof});["maxPct","maxLoss","stop","tp","days"].forEach(k=>{$(k).value=S[k]});save();render()}
   if(t.dataset.deep){OPEN.add(t.dataset.deep);render();const el=document.getElementById("card-"+t.dataset.deep.replace(":","_"));if(el)el.scrollIntoView({behavior:"smooth"})}
   if(t.dataset.del){delete A[t.dataset.del];save();render()}
   if(t.dataset.h){H.splice(+t.dataset.h,1);save();render()}
