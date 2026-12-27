@@ -327,10 +327,10 @@ async function scanCrypto(){
   const held=new Set(H.map(h=>h.key));
   Object.keys(A).filter(k=>k.startsWith("crypto:")&&!held.has(k)).forEach(k=>delete A[k]);
   const missing=[];let n=0;
-  Object.keys(luno).filter(s=>!STABLE.includes(s)).forEach(s=>{
+  [...new Set([...Object.keys(luno),...(D.extra||[])])].filter(s=>!STABLE.includes(s)).forEach(s=>{
     const d=by[s];if(!d){missing.push(s);return}
-    const a=cryptoCore(d,luno[s]);addNews(a,(D.news||{})[s],"title");finalize(a);A["crypto:"+s]=a;n++});
-  META.cNote=(D.lunoOk===false?"⚠️ Luno's list could not be read at the last update, so a built-in list of popular coins is shown and prices come from CoinGecko. ":`Every coin Luno offers in MYR: ${n} markets (stablecoins left out). Prices are Luno's last trade; performance data from CoinGecko. `)+`Updated ${ago(D.ts)}.`;
+    const a=cryptoCore(d,luno[s]);if(luno[s]==null&&(D.extra||[]).includes(s)){a.instant=true;a.src="CoinGecko (Luno Instant Buy price may differ)"}addNews(a,(D.news||{})[s],"title");finalize(a);A["crypto:"+s]=a;n++});
+  META.cNote=(D.lunoOk===false?"⚠️ Luno's list could not be read at the last update, so a built-in list of popular coins is shown and prices come from CoinGecko. ":`Coins on Luno in MYR: ${n} (stablecoins left out${(D.extra||[]).length?`; ${(D.extra||[]).length} Instant Buy/Sell only, priced from CoinGecko`:""}). Prices are Luno's last trade where available; performance data from CoinGecko. `)+`Updated ${ago(D.ts)}.`;
   META.missing=missing;save();render();
 }
 async function scanShares(){
@@ -625,7 +625,7 @@ function render(){
   // crypto table: cards follow the same filtered ranking as the table
   const C=vis.filter(a=>a.type==="crypto"),onlyP=$("onlyPerf").checked,CV=onlyP?C.filter(performing):C;
   $("cNote").innerHTML=esc(META.cNote||"Loading the list of every coin Luno offers in MYR…")+(C.length?` Showing <b>${CV.length}</b> of ${C.length} coins${onlyP?" (untick the box to see all)":""}.`:"")+(META.missing&&META.missing.length?` No data for: ${META.missing.map(esc).join(", ")}.`:"");
-  $("cRows").innerHTML=CV.map((a,i)=>`<tr><td>${i+1}</td><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}<small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}</td><td class="${cls(a.c24)}">${pc(a.c24)}</td><td class="${cls(a.c7)}">${pc(a.c7)}</td><td>${big(a.mcap)}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td><button class="ghost sm" data-deep="${a.id}">Details</button></td></tr>`).join("")||`<tr><td colspan="10" class="note">${C.length?"No coin is performing right now. Untick the box to see all.":"Nothing loaded yet."}</td></tr>`;
+  $("cRows").innerHTML=CV.map((a,i)=>`<tr><td>${i+1}</td><td class="nm"><b>${esc(a.sym)}</b>${sig(a)}${a.instant?`<span class="mk" title="Available on Luno Instant Buy/Sell. The price shown is from CoinGecko and may differ from Luno's.">Instant</span>`:""}<small>${esc(a.name)}</small></td><td>${spark(a)}</td><td>${myr(a.price)}</td><td class="${cls(a.c24)}">${pc(a.c24)}</td><td class="${cls(a.c7)}">${pc(a.c7)}</td><td>${big(a.mcap)}</td><td>${scorePill(a.score)}</td><td>${riskPill(a.risk)}</td><td><button class="ghost sm" data-deep="${a.id}">Details</button></td></tr>`).join("")||`<tr><td colspan="10" class="note">${C.length?"No coin is performing right now. Untick the box to see all.":"Nothing loaded yet."}</td></tr>`;
   $("cCards").innerHTML=CV.filter((a,i)=>i<8||OPEN.has(a.id)).map(a=>card(a,P[a.id])).join("");
   // shares table (US + Bursa together)
   const m=$("mkt").value,onlyF=$("onlyFit").checked;
