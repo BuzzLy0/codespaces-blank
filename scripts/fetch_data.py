@@ -148,6 +148,58 @@ def get_fx():
     return FX
 
 
+# ---------------- trend indicators (the standard ones traders use) ----------------
+def sma(c, n):
+    return sum(c[-n:]) / n if len(c) >= n else None
+
+
+def ema_series(c, n):
+    k, e, out = 2 / (n + 1), c[0], [c[0]]
+    for v in c[1:]:
+        e = v * k + e * (1 - k)
+        out.append(e)
+    return out
+
+
+def rsi14(c, n=14):
+    """Wilder's Relative Strength Index, 0-100."""
+    if len(c) < n + 2:
+        return None
+    gains = [max(c[i] - c[i - 1], 0) for i in range(1, len(c))]
+    losses = [max(c[i - 1] - c[i], 0) for i in range(1, len(c))]
+    ag, al = sum(gains[:n]) / n, sum(losses[:n]) / n
+    for i in range(n, len(gains)):
+        ag = (ag * (n - 1) + gains[i]) / n
+        al = (al * (n - 1) + losses[i]) / n
+    return 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+
+
+def macd_hist(c):
+    """MACD (12, 26, 9) histogram as a fraction of the price; positive = momentum building."""
+    if len(c) < 40:
+        return None
+    line = [a - b for a, b in zip(ema_series(c, 12), ema_series(c, 26))]
+    sig_line = ema_series(line, 9)
+    return (line[-1] - sig_line[-1]) / c[-1]
+
+
+def tech(closes):
+    """Currency-independent trend readings from a list of daily closes (oldest first)."""
+    c = [float(x) for x in closes if x]
+    if len(c) < 30:
+        return None
+    last = c[-1]
+    s50, s200 = sma(c, 50), sma(c, 200)
+    window = c[-252:]
+    hi, lo = max(window), min(window)
+    r = lambda v: None if v is None else round(v, 4)
+    return {"n": len(c), "p50": r(None if s50 is None else last / s50 - 1),
+            "p200": r(None if s200 is None else last / s200 - 1),
+            "x": r(None if (s50 is None or s200 is None) else s50 / s200 - 1),
+            "rsi": r(rsi14(c)), "macd": r(macd_hist(c)),
+            "pos": r(None if hi == lo else (last - lo) / (hi - lo))}
+
+
 # ---------------- crypto (Luno list + CoinGecko, all in MYR) ----------------
 CG_FIELDS = ["id", "symbol", "name", "current_price", "market_cap", "total_volume", "circulating_supply",
              "max_supply", "price_change_percentage_24h", "price_change_percentage_24h_in_currency",
@@ -220,6 +272,32 @@ def fetch_crypto():
     print("crypto:", len(markets), "coins,", len(extra), "Instant Buy/Sell only")
     if not markets:
         return None
+    old_tech = {m["symbol"].upper(): m.get("tech") for m in previous("crypto").get("markets", [])}
+    fetched = 0
+    for item in markets:
+        sym = item["symbol"].upper()
+        old = old_tech.get(sym)
+        if old and time.time() - old.get("ts", 0) < 6 * 3600:
+            item["tech"] = old
+            continue
+        if fetched < 60:   # at most 60 history requests per run; the rest are picked up on the next run
+            fetched += 1
+            try:
+                hist = get(f"{CG}/coins/{item['id']}/market_chart?vs_currency=myr&days=250&interval=daily", headers)
+                t = tech([p[1] for p in hist.get("prices", [])])
+                if t:
+                    t["ts"] = time.time()
+                    item["tech"] = t
+                elif old:
+                    item["tech"] = old
+            except Exception as e:
+                print("history failed", sym, e)
+                if old:
+                    item["tech"] = old
+            time.sleep(2.2)
+        elif old:
+            item["tech"] = old
+    print("crypto trend data requested for", fetched, "coins")
     news = {}
     for s in sorted(seen):
         try:
@@ -258,15 +336,17 @@ def fetch_stocks():
                     name = sym
                 time.sleep(1.1)
             met = m.get("metric") or {}
-            spark = []
+            spark, tk = [], None
             try:
                 import yfinance as yf
-                h = yf.Ticker(sym).history(period="3mo", auto_adjust=False)
-                spark = [round(float(v), 4) for v in h["Close"].dropna().tolist()[-36:]]
+                h = yf.Ticker(sym).history(period="1y", auto_adjust=False)
+                closes = [float(v) for v in h["Close"].dropna().tolist()]
+                spark = [round(v, 4) for v in closes[-36:]]
+                tk = tech(closes)
             except Exception as e:
                 print("  trend failed", sym, e)
             time.sleep(0.5)
-            items.append({"sym": sym, "name": name, "spark": spark, "quote": {"c": q["c"], "dp": q.get("dp")},
+            items.append({"sym": sym, "name": name, "spark": spark, "tech": tk, "quote": {"c": q["c"], "dp": q.get("dp")},
                           "metric": {"metric": {k: met.get(k) for k in METRIC_KEYS}},
                           "news": [{"headline": x.get("headline", ""), "url": x.get("url", "")} for x in (n or [])[:8]]})
         except Exception as e:
@@ -307,7 +387,7 @@ def yahoo_news(t):
 def bursa_one(code):
     import yfinance as yf
     t = yf.Ticker(code + ".KL")
-    hist = t.history(period="6mo", auto_adjust=False)
+    hist = t.history(period="1y", auto_adjust=False)
     closes = [v for v in (num(x) for x in hist["Close"].tolist()) if v is not None]
     if len(closes) < 7:
         return None
@@ -325,7 +405,7 @@ def bursa_one(code):
             "de": None if de is None else de / 100, "margin": pct(info.get("profitMargins")),
             "growth": pct(info.get("revenueGrowth")), "rps": num(info.get("revenuePerShare")),
             "beta": num(info.get("beta")), "high52": num(info.get("fiftyTwoWeekHigh")),
-            "mcap": num(info.get("marketCap")), "spark": closes[-36:], "news": yahoo_news(t)}
+            "mcap": num(info.get("marketCap")), "spark": closes[-36:], "tech": tech(closes), "news": yahoo_news(t)}
 
 
 def bursa_safe(code):
