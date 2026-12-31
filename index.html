@@ -238,9 +238,14 @@ function sentiment(titles){
   return{score:clamp(Math.round(50+50*items.reduce((a,b)=>a+b.s,0)/items.length),0,100),items,has:true};
 }
 function finalize(a){
+  a.metrics=a.metrics.filter(m=>!m.tech).concat(techMetrics(a));
+  const tr=trendInfo(a.tech);a.tr=tr;
+  if(tr){a.perf=tr.score;a.perfHas=true}
   const sc=a.metrics.filter(m=>m.score!=null),tot=a.metrics.filter(m=>m.scored).length;
   a.fund=sc.length?Math.round(100*sc.reduce((s,m)=>s+m.score,0)/sc.length):0;
   let risk=a.riskBase;const why=[...a.whyBase];
+  if(tr&&tr.down){risk+=10;why.push("Downtrend: price is below its 50- and 200-day averages")}
+  if(tr&&tr.over){risk+=5;why.push("Overheated (RSI above 70): a pullback is more likely")}
   if(a.newsHas&&a.newsScore<50){risk+=(50-a.newsScore)*.3;why.push("Negative news tone")}
   a.risk=Math.round(clamp(risk,0,100));a.why=why;
   const parts=[[a.perf,.3],[a.fund,.3],[100-a.risk,.2]];if(a.newsHas)parts.push([a.newsScore,.2]);
@@ -249,7 +254,18 @@ function finalize(a){
   const v=parts.map(p=>p[0]),mu=v.reduce((x,y)=>x+y)/v.length,sp=Math.sqrt(v.reduce((s,x)=>s+(x-mu)**2,0)/v.length);
   const comp=(sc.length+(a.newsHas?1:0)+(a.perfHas?1:0))/(tot+2);
   a.conf=Math.round(clamp(100*(.5*comp+.5*(1-sp/50))*.85,5,80));
-  a.action=a.score>=62&&a.risk<75&&a.perf>=55?"BUY":a.score>=50?"WATCH":"AVOID";
+  // signal: a score is not enough on its own. A buy also needs an uptrend that is not overheated.
+  let act=a.score>=(tr?62:70)&&a.risk<75&&a.perf>=55?"BUY":a.score>=50?"WATCH":"AVOID",held="";
+  if(act==="BUY"&&tr&&tr.down){act="WATCH";held=" A buy was held back because the price is in a downtrend."}
+  else if(act==="BUY"&&tr&&tr.over){act="WATCH";held=" A buy was held back because the price looks overheated (RSI above 70). Waiting for a pullback is the more common approach."}
+  const bits=[];
+  if(tr){
+    bits.push(tr.up?"uptrend (price above its 50- and 200-day averages)":tr.down?"downtrend (price below its 50- and 200-day averages)":"mixed trend");
+    if(a.tech.rsi!=null)bits.push(`RSI ${Math.round(a.tech.rsi)} (${a.tech.rsi>70?"overheated":a.tech.rsi<30?"oversold":"normal"})`);
+    if(a.tech.macd!=null)bits.push(a.tech.macd>0?"momentum positive (MACD)":"momentum negative (MACD)");
+  }else bits.push("not enough price history to measure the trend, so recent returns are used and a higher score is needed to buy");
+  bits.push(`fundamentals ${a.fund}/100, risk ${rl(a.risk)}`);
+  a.action=act;a.sigWhy=`${SIGN[act]}: ${bits.join("; ")}.${held}`;
   a.ts=new Date().toLocaleString();
 }
 function cryptoCore(d,lp){
@@ -274,7 +290,7 @@ function cryptoCore(d,lp){
   if(Math.abs(c7||0)>20){risk+=8;why.push("Big 7-day move")}
   const sym=d.symbol.toUpperCase();
   return{id:"crypto:"+sym,type:"crypto",sym,name:d.name,price:lp||d.current_price,src:lp?"Luno":"CoinGecko",c24,c7,vol,mcap:d.market_cap,
-    spark:ds(p,36),metrics,riskBase:risk,whyBase:why,perf:clamp(50+1.5*(c7||0)+(c24||0),0,100),perfHas:c7!=null,newsHas:false,newsScore:50,news:[],links:[],deep:false};
+    spark:ds(p,36),tech:d.tech||null,metrics,riskBase:risk,whyBase:why,perf:clamp(50+1.5*(c7||0)+(c24||0),0,100),perfHas:c7!=null,newsHas:false,newsScore:50,news:[],links:[],deep:false};
 }
 function stockCore(sym,q,m){
   const x=m.metric||{},fx=S.fx,pe=x.peTTM??x.peBasicExclExtraTTM,eps=x.epsTTM??x.epsBasicExclExtraItemsTTM,de=x["totalDebt/totalEquityQuarterly"];
@@ -339,7 +355,7 @@ async function scanShares(){
   if(!S.fx)throw new Error("Exchange rate missing. Type USD→MYR in Settings.");
   const held=new Set(H.map(h=>h.key));
   Object.keys(A).filter(k=>k.startsWith("stock:")&&!held.has(k)).forEach(k=>delete A[k]);
-  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);a.name=it.name||NAMES[it.sym]||"";a.spark=ds(it.spark||[],36);addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
+  D.items.forEach(it=>{const a=stockCore(it.sym,it.quote,it.metric);a.name=it.name||NAMES[it.sym]||"";a.spark=ds(it.spark||[],36);a.tech=it.tech||null;addNews(a,it.news,"headline");finalize(a);A[a.id]=a});
   META.sNote="US shares: "+D.items.length+" loaded (Finnhub, USD converted to RM). Updated "+ago(D.ts)+".";
   save();render();
 }
@@ -361,7 +377,7 @@ function klseCore(d){
   if(d.high52&&d.price<d.high52*.7){risk+=10;why.push("More than 30% below 52-week high")}
   if(Math.abs(d.c24||0)>5){risk+=8;why.push("Big move today")}
   const a={id:"klse:"+d.code,type:"klse",sym:d.code,name:d.name,price:d.price,c24:d.c24,r5:d.r5,r13:d.r13,pe:d.pe,roe:d.roe,mcap:d.mcap,
-    spark:ds(d.spark||[],36),src:"Yahoo Finance via your helper (about 15 min delayed)",metrics,riskBase:risk,whyBase:why,
+    spark:ds(d.spark||[],36),tech:d.tech||null,src:"Yahoo Finance via your helper (about 15 min delayed)",metrics,riskBase:risk,whyBase:why,
     perf:clamp(50+1.2*(d.r13||0)+1.5*(d.r5||0),0,100),perfHas:d.r5!=null||d.r13!=null,newsHas:false,newsScore:50,news:[],links:[],deep:true};
   const n=(d.news||[]).slice(0,8),s=sentiment(n.map(x=>x.title));
   a.news=s.items;a.links=n.map(x=>x.url);a.newsScore=s.score;a.newsHas=s.has;
@@ -392,15 +408,26 @@ const PROFILES={
  medium:{name:"Medium risk",maxPct:20,maxLoss:1,stop:5,tp:8,days:14,desc:"A balance between protecting your money and growing it. Moderate position sizes, with stop-losses and targets that give the price some room to move."},
  high:{name:"High risk",maxPct:30,maxLoss:2,stop:8,tp:15,days:14,desc:"You accept bigger swings for the chance of bigger gains. Larger positions and wider stop-losses. You can lose money faster."}
 };
+const stopPctOf=h=>(1-h.stop/h.buy)*100;
+// "deep" = down at least twice the stop-loss and at least 15%: selling then locks in a large loss, so advise holding
+function lotState(h,now){
+  const loss=(1-now/h.buy)*100;
+  if(loss>=Math.max(2*stopPctOf(h),15))return"deep";
+  if(now<=h.stop)return"stop";
+  if(now>=h.target)return"target";
+  if(day(0)>=h.sellBy)return"time";
+  return null;
+}
 function holdAction(h,a){
   if(!a)return{act:"NO DATA",c:"warn",why:"No market data for this holding yet, so there is no advice. Check its price yourself against your stop-loss and target."};
-  const now=a.price;
-  if(now<=h.stop)return{act:"SELL",c:"loss",why:`The price is at or below your stop-loss (${myr(h.stop)}). Selling limits the loss.`};
-  if(now>=h.target)return{act:"SELL",c:"gain",why:`The price reached your target (${myr(h.target)}). Consider taking the profit.`};
-  if(day(0)>=h.sellBy)return{act:"SELL",c:"warn",why:`Your sell-by date (${h.sellBy}) has arrived. Short-term trades should not be held on hope.`};
-  if(a.action==="AVOID")return{act:"CONSIDER SELLING",c:"loss",why:"The signal turned negative: the score or risk now fails your rules."};
-  if(now<=h.buy*.97&&a.action==="BUY")return{act:"BUY MORE",c:"gain",why:"The price dipped below what you paid while the signal is still positive."};
-  return{act:"HOLD",c:"",why:`No stop-loss, target or sell-by date reached. The signal is ${SIGN[a.action]}.`};
+  const now=a.price,st=lotState(h,now);
+  if(st==="deep")return{act:"HOLD",c:"warn",why:`Down about ${((1-now/h.buy)*100).toFixed(0)}%, far past your ${stopPctOf(h).toFixed(0)}% stop-loss. Selling now would lock in a large loss, so hold and do not add more. Consider selling if it rebounds to about ${myr(h.stop)}. Holding is not a promise of recovery.`};
+  if(st==="stop")return{act:"SELL",c:"loss",why:`The price is at or below your stop-loss (${myr(h.stop)}). Selling limits the loss.`};
+  if(st==="target")return{act:"SELL",c:"gain",why:`The price reached your target (${myr(h.target)}). Consider taking the profit.`};
+  if(st==="time")return{act:"SELL",c:"warn",why:`Your sell-by date (${h.sellBy}) has arrived. Short-term trades should not be held on hope.`};
+  if(a.action==="AVOID")return{act:"CONSIDER SELLING",c:"loss",why:"The outlook turned negative: the score or risk now fails your rules."};
+  if(now<=h.buy*.97&&a.action==="BUY")return{act:"BUY MORE",c:"gain",why:"The price dipped below what you paid while the outlook is still positive."};
+  return{act:"HOLD",c:"",why:"No stop-loss, target or sell-by date reached."};
 }
 const typeLabel=a=>({stock:"US share",crypto:"Crypto",klse:"Bursa share"}[a.type]);
 const mkt=a=>a.type==="klse"?"MY":a.type==="stock"?"US":"";
@@ -498,10 +525,48 @@ const GUIDE={
  "Beta (market sensitivity)":()=>({what:"How strongly the share moves with the overall market. 1.0 moves like the market, 0.5 moves about half as much, and 1.5 moves about 50% more.",
    info:"It doesn't change the score directly, but a beta above 1.5 raises the risk score. Calm, defensive companies are often 0.3 to 0.8, and fast-moving tech is often 1.2 or more."}),
  "5-day return":()=>({what:"How much the price changed over the last 5 trading days.",
-   info:"It feeds the Performance score. Strong recent gains show momentum, but they can also mean you would be buying after the rise."}),
+   info:"It shows the latest move. Strong recent gains show momentum, but they can also mean you would be buying after the rise."}),
  "13-week return":()=>({what:"How much the price changed over roughly the last 3 months.",
-   info:"It feeds the Performance score. It shows the bigger trend, while the 5-day figure shows the latest move."})
+   info:"It shows the bigger trend, while the 5-day figure shows the latest move. The Trend score relies on the moving averages, RSI and MACD below when enough history exists."})
 };
+// ----- trend readings (50/200-day averages, RSI, MACD) -----
+function trendInfo(t){
+  if(!t)return null;
+  const comp=[],add=(v,w,f)=>{if(v!=null&&!isNaN(v))comp.push([f(v)*w,w])};
+  add(t.p200,25,v=>v>.02?1:v>=-.02?.5:0);
+  add(t.p50,20,v=>v>.01?1:v>=-.01?.5:0);
+  add(t.x,20,v=>v>.01?1:v>=-.01?.5:0);
+  add(t.macd,15,v=>v>.0005?1:v>=-.0005?.5:0);
+  add(t.rsi,20,v=>v>=75?0:v>=68?.4:v>=45?1:v>=35?.5:.2);
+  if(comp.length<3)return null;
+  const w=comp.reduce((s,c)=>s+c[1],0),score=Math.round(100*comp.reduce((s,c)=>s+c[0],0)/w);
+  const down=t.p200!=null?(t.p200<-.02&&(t.p50==null||t.p50<-.01)):(t.p50!=null&&t.p50<-.03&&t.x!=null&&t.x<0);
+  const up=t.p200!=null?(t.p200>.02&&(t.p50==null||t.p50>.01)):(t.p50!=null&&t.p50>.02);
+  return{score,down,up,over:t.rsi!=null&&t.rsi>70};
+}
+function techMetrics(a){
+  const t=a.tech;if(!t)return[];
+  const out=[],mk=(label,txt,tone,read)=>out.push({label,txt,score:null,scored:false,tech:true,tone,read});
+  const rel=v=>[pc(v*100),v>.01?1:v>=-.01?.5:0,v>.01?"above the line (positive)":v>=-.01?"close to the line (neutral)":"below the line (negative)"];
+  if(t.p50!=null)mk("Price vs 50-day average",...rel(t.p50));
+  if(t.p200!=null)mk("Price vs 200-day average",...rel(t.p200));
+  if(t.rsi!=null){const r=t.rsi;mk("RSI (14-day)",r.toFixed(0),r>70||r<30?0:(r>=45&&r<=68)?1:.5,r>70?"overheated: a pullback is more likely":r<30?"oversold: it has fallen a lot, but it can keep falling":(r>=45&&r<=68)?"healthy strength":"soft or warm: not a clear signal")}
+  if(t.macd!=null)mk("MACD momentum",t.macd>0?"Positive":"Negative",t.macd>0?1:0,t.macd>0?"upward momentum is building":"upward momentum is fading");
+  if(t.pos!=null)mk("Position in 52-week range",(t.pos*100).toFixed(0)+"%",null,t.pos>.8?"near its yearly high":t.pos<.2?"near its yearly low":"in the middle of its yearly range");
+  return out;
+}
+Object.assign(GUIDE,{
+ "Price vs 50-day average":()=>({what:"The 50-day average is the average closing price over the last 50 days. Comparing today's price with it shows the medium-term trend.",
+   good:"Above it: the medium-term trend is up.",bad:"Below it: the medium-term trend is down.",typ:"Many traders only consider buying when the price is above this line."}),
+ "Price vs 200-day average":()=>({what:"The 200-day average is the average closing price over roughly the last year. Many investors treat it as the dividing line between a long-term uptrend and downtrend.",
+   good:"Above it: the long-term trend is up.",bad:"Below it: the long-term trend is down, and buying is riskier.",typ:"Staying above both the 50- and 200-day averages is a common sign of a healthy uptrend."}),
+ "RSI (14-day)":()=>({what:"The Relative Strength Index runs from 0 to 100 and measures how fast the price has risen or fallen over the last 14 days.",
+   good:"About 45 to 68: healthy strength without being stretched.",bad:"Above 70 is called overheated, and a pullback is more likely. Below 30 is called oversold: it has fallen a lot, but it can keep falling.",typ:"Most of the time it stays between 30 and 70."}),
+ "MACD momentum":()=>({what:"MACD compares a faster and a slower average of the price to show whether momentum is building or fading.",
+   good:"Positive: upward momentum is building.",bad:"Negative: upward momentum is fading.",typ:"It flips between positive and negative every few weeks, so treat it as a hint, not a command."}),
+ "Position in 52-week range":()=>({what:"Where the price sits between its lowest (0%) and highest (100%) level over the past year.",
+   info:"Near 100% means close to its yearly high: strong, but you would be buying high. Near 0% means close to its yearly low: cheap, but often for a reason."})
+});
 function explain(a,m){
   const key=m.label==="Market cap"?(a.type==="crypto"?"Market cap (crypto)":"Market cap (share)"):m.label,g=GUIDE[key];
   if(!g)return"";
@@ -510,13 +575,14 @@ function explain(a,m){
   else if(m.score===1)v=`Your value, <b>${m.txt}</b>, is in the good range.`;
   else if(m.score===.5)v=`Your value, <b>${m.txt}</b>, is in the middle: not a strength, and not a red flag.`;
   else if(m.score===0)v=`Your value, <b>${m.txt}</b>, is in the weak range, so it lowers the score.`;
+  else if(m.read)v=`Your value is <b>${m.txt}</b>. Reading: ${m.read}.${e.info?" "+e.info:""}`;
   else v=`Your value is <b>${m.txt}</b>. ${e.info||"This is shown for information and does not change the score directly."}`;
   return`<p>${e.what}</p>`+(e.good?`<p><span class="gd">Good:</span> ${e.good}</p>`:"")+(e.bad?`<p><span class="bd">Be careful:</span> ${e.bad}</p>`:"")+(e.typ?`<p><span class="ty">Usual range (rule of thumb):</span> ${e.typ}</p>`:"")+`<p class="vd">${v}</p>`;
 }
-const metricRows=(a,m)=>`<tr><td><button type="button" class="mbtn" data-ex="1" aria-expanded="false">${dot(m.score)}${m.label}<span class="q">?</span></button></td><td>${m.txt}</td></tr><tr hidden><td colspan="2"><div class="ex">${explain(a,m)}</div></td></tr>`;
+const metricRows=(a,m)=>`<tr><td><button type="button" class="mbtn" data-ex="1" aria-expanded="false">${dot(m.score!=null?m.score:m.tone)}${m.label}<span class="q">?</span></button></td><td>${m.txt}</td></tr><tr hidden><td colspan="2"><div class="ex">${explain(a,m)}</div></td></tr>`;
 const TILEX={
- "Overall":"A 0 to 100 mix of Performance, Fundamentals, News and Risk. 62 or more (with decent performance and low enough risk) gives BUY, 50 to 61 gives WAIT, and below 50 gives AVOID. Higher is better, but no score guarantees a profit.",
- "Performance":"How the price has been moving lately: the last 7 days and 24 hours for crypto, the last 5 days and 13 weeks for shares. 50 is neutral, and higher means upward momentum. Remember a big rise can also mean you would be buying late.",
+ "Overall":"A 0 to 100 mix of Trend, Fundamentals, News and Risk. A BUY needs 62 or more, plus an uptrend that is not overheated. 50 to 61 gives WAIT, and below 50 gives AVOID. No score guarantees a profit.",
+ "Trend":"How the price trend looks: whether the price is above its 50- and 200-day averages, whether momentum (MACD) is building, and whether it is overheated (RSI). 50 is neutral and higher is better. When there is not enough price history, recent returns are used instead.",
  "Fundamentals":"How healthy the business or coin looks from the numbers listed below (profit, debt, size and trading activity). Higher is better.",
  "News":"The mood of recent headlines, judged by a simple keyword check. 50 is neutral. It can miss context, so read the headlines yourself too.",
  "Risk":"How bumpy or fragile this looks. Under 35 is Low, 35 to 59 is Medium, and 60 or more is High. Higher risk means a smaller suggested amount.",
@@ -547,7 +613,8 @@ function card(a,p){
   return`<article class="card" id="card-${a.id.replace(":","_")}">
   <div class="head"><div><span class="sym">${esc(a.sym)}</span>${sig(a)}<span class="mk">${typeLabel(a)}</span>${H.some(h=>h.key===a.id)?'<span class="mk">You hold this</span>':""}<div class="nmx">${esc(a.name)}</div></div>
    <div class="price"><b>${myr(a.price)}</b> <span class="${cls(a.c24)}">${a.c24==null?"":pc(a.c24)+" today"}</span><div class="note">Source: ${esc(a.src)}</div></div></div>
-  <div class="stats">${tile("Overall",a.score)}${tile("Performance",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div><div class="ex" hidden></div>
+  <div class="stats">${tile("Overall",a.score)}${tile("Trend",a.perf)}${tile("Fundamentals",a.fund)}${tile("News",a.newsScore)}${tile("Risk",a.risk,rl(a.risk))}${tile("Confidence",a.conf,a.conf+"%")}</div><div class="ex" hidden></div>
+  <p class="note"><b>How this signal was set:</b> ${esc(a.sigWhy||"")}</p>
   <div class="cols">
    <div><h3>${a.type==="crypto"?"Crypto analysis":"Share analysis"}</h3><table class="mt">${a.metrics.map(m=>metricRows(a,m)).join("")}</table><p class="note">Tap any item for a plain-English explanation.</p>
     <h3>Risk reasons</h3><div class="note">${a.why.length?a.why.map(esc).join("<br>"):"No major flags"}</div></div>
@@ -565,17 +632,20 @@ function advise(key,lots,a,spent){
   const out={key,sym,name:a?a.name:"",qty,avg};
   if(!a)return{...out,now:null,pl:0,act:"NO DATA",c:"warn",why:"No market data for this holding yet, so there is no advice. Check its price yourself against your stop-loss and target."};
   const now=a.price,pl=(now-avg)*qty,ql=q=>a.type==="crypto"?`${qf(q)} ${sym}`:`${qf(q)} share${q===1?"":"s"} of ${sym}`;
-  const hit=lots.map(h=>({h,why:now<=h.stop?"stop":now>=h.target?"target":day(0)>=h.sellBy?"time":null}));
-  const sells=hit.filter(x=>x.why),keep=hit.filter(x=>!x.why).map(x=>x.h);
+  const hit=lots.map(h=>({h,st:lotState(h,now)}));
+  const sells=hit.filter(x=>x.st&&x.st!=="deep"),deep=hit.filter(x=>x.st==="deep").map(x=>x.h),keep=hit.filter(x=>!x.st).map(x=>x.h);
   const near=keep.length?` Your nearest stop-loss is ${myr(Math.max(...keep.map(h=>h.stop)))} and nearest target is ${myr(Math.min(...keep.map(h=>h.target)))}.`:"";
+  const worst=deep.length?Math.max(...deep.map(h=>(1-now/h.buy)*100)):0;
+  const deepNote=deep.length?` ${deep.length>1?deep.length+" purchases are":"1 purchase is"} down about ${worst.toFixed(0)}%, far past the stop-loss. Selling now would lock in a large loss, so hold ${deep.length>1?"those":"it"}, do not add more, and consider selling only if the price rebounds to about ${myr(Math.min(...deep.map(h=>h.stop)))} (your original stop-loss level) or bad news about it appears. Holding is not a promise of recovery, so only keep what you can afford to leave in it.`:"";
   out.now=now;out.pl=pl;
   if(sells.length){
     const sQty=sells.reduce((t,x)=>t+x.h.qty,0),sPL=sells.reduce((t,x)=>t+(now-x.h.buy)*x.h.qty,0),rem=qty-sQty,all=rem<=qty*1e-9;
     const parts=[["stop","hit your stop-loss"],["target","reached your target"],["time","reached the sell-by date"]]
-      .map(([k,t])=>{const n=sells.filter(x=>x.why===k).length;return n?`${n} purchase${n>1?"s":""} ${t}`:null}).filter(Boolean).join(", ");
-    return{...out,act:all?"SELL ALL":"SELL SOME",c:sells.some(x=>x.why==="stop")?"loss":sells.some(x=>x.why==="target")?"gain":"warn",
-      why:`Sell ${ql(sQty)} at about ${myr(now)} (≈ ${myr(sQty*now)}, a ${sPL>=0?"profit":"loss"} of about ${myr(Math.abs(sPL))}) because ${parts}. `+(all?"That sells everything you hold in it.":`Hold the remaining ${ql(rem)} for now.${near}`)};
+      .map(([k,t])=>{const n=sells.filter(x=>x.st===k).length;return n?`${n} purchase${n>1?"s":""} ${t}`:null}).filter(Boolean).join(", ");
+    return{...out,act:all?"SELL ALL":"SELL SOME",c:sells.some(x=>x.st==="stop")?"loss":sells.some(x=>x.st==="target")?"gain":"warn",
+      why:`Sell ${ql(sQty)} at about ${myr(now)} (≈ ${myr(sQty*now)}, a ${sPL>=0?"profit":"loss"} of about ${myr(Math.abs(sPL))}) because ${parts}. `+(all?"That sells everything you hold in it.":`Hold the remaining ${ql(rem)} for now.${near}${deepNote}`)};
   }
+  if(deep.length)return{...out,act:"HOLD",c:"warn",why:`${deepNote.trim()}${a.action==="AVOID"?" The outlook is also weak, so keep a close eye on it.":""}${near}`};
   if(a.action==="AVOID"){
     const stops=Math.max(...lots.map(h=>h.stop));
     return{...out,act:"CONSIDER SELLING",c:"loss",why:`The outlook has turned negative. Selling all ${ql(qty)} at about ${myr(now)} would ${pl>=0?"lock in a profit":"take a loss"} of about ${myr(Math.abs(pl))}. If you keep it, stick to your stop-loss at ${myr(stops)}.`};
